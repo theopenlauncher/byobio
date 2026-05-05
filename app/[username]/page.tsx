@@ -1,0 +1,36 @@
+import { Metadata } from "next";
+import { getPage } from "@/lib/firebase";
+import PublicPageClient from "./PublicPageClient";
+
+interface Props {
+  params: Promise<{ username: string }>;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { username } = await params;
+  const page = await getPage(username);
+  const appName = process.env.NEXT_PUBLIC_APP_NAME || "Lynkz";
+
+  if (!page) {
+    return {
+      title: `@${username} — ${appName}`,
+      description: "This page doesn't exist yet.",
+    };
+  }
+
+  return {
+    title: `${page.title} — ${appName}`,
+    description: page.bio || `Check out ${page.title}'s links on ${appName}`,
+    openGraph: {
+      title: `${page.title} — ${appName}`,
+      description: page.bio || `Check out ${page.title}'s links on ${appName}`,
+    },
+  };
+}
+
+export default async function UserPage({ params }: Props) {
+  const { username } = await params;
+  const page = await getPage(username);
+
+  return <PublicPageClient page={page} username={username} />;
+}
