@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { PageData, DEFAULT_THEME } from "@/lib/firebase";
+import { resolveAvatar } from "@/lib/avatar";
 import { detectSocialPlatform, getThemeBg } from "@/lib/themes";
 
 const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Lynkz";
@@ -43,13 +44,11 @@ export default function PublicPageClient({ page, username }: { page: PageData | 
           style={{ marginBottom: 16 }}
         >
           <div style={{ width: 88, height: 88, borderRadius: "50%", overflow: "hidden", border: `3px solid ${theme.cardColor}`, boxShadow: "0 4px 24px rgba(0,0,0,0.1)" }}>
-            {page.avatarUrl ? (
-              <img src={page.avatarUrl} alt={page.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-            ) : (
-              <div style={{ width: "100%", height: "100%", background: theme.accentColor, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 34, color: theme.cardColor, fontWeight: 700 }}>
-                {page.title?.charAt(0)?.toUpperCase() || username.charAt(0).toUpperCase()}
-              </div>
-            )}
+            <img
+              src={resolveAvatar(username, page.avatarUrl)}
+              alt={page.title}
+              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            />
           </div>
         </motion.div>
 

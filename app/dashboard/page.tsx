@@ -3,9 +3,9 @@
 import { useState, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
-import Image from "next/image";
+import { resolveAvatar } from "@/lib/avatar";
 import {
-  getPage, createOrUpdatePage, uploadAvatar,
+  getPage, createOrUpdatePage,
   PageData, LinkItem, PageTheme, DEFAULT_THEME,
 } from "@/lib/firebase";
 import { detectSocialPlatform, THEMES, BUTTON_STYLES, getThemeBg } from "@/lib/themes";
@@ -184,13 +184,7 @@ function LivePreview({ pageData, username }: { pageData: PageData | null; userna
         <div style={{ background: bg, minHeight: 420, padding: "32px 20px 24px", display: "flex", flexDirection: "column", alignItems: "center" }}>
           {/* Avatar */}
           <div style={{ width: 72, height: 72, borderRadius: "50%", marginBottom: 12, overflow: "hidden", border: "3px solid " + (theme.cardColor + "80"), boxShadow: "0 4px 16px rgba(0,0,0,0.1)", flexShrink: 0 }}>
-            {pageData?.avatarUrl ? (
-              <img src={pageData.avatarUrl} alt="avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-            ) : (
-              <div style={{ width: "100%", height: "100%", background: theme.accentColor, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, color: theme.cardColor }}>
-                {title.charAt(0).toUpperCase()}
-              </div>
-            )}
+            <img src={resolveAvatar(username, pageData?.avatarUrl)} alt="avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           </div>
           <p style={{ fontWeight: 700, fontSize: 15, color: theme.textColor, marginBottom: 4, textAlign: "center" }}>{title}</p>
           {bio && <p style={{ fontSize: 12, color: theme.mutedColor, marginBottom: 16, textAlign: "center", maxWidth: 200, lineHeight: 1.5 }}>{bio}</p>}
@@ -245,51 +239,65 @@ function LivePreview({ pageData, username }: { pageData: PageData | null; userna
   );
 }
 
-// ── Avatar Uploader ────────────────────────────────────────────────────────────
-function AvatarUploader({ username, currentUrl, onUploaded }: { username: string; currentUrl?: string; onUploaded: (url: string) => void }) {
-  const [uploading, setUploading] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+// ── Avatar Preview + URL input ─────────────────────────────────────────────────
+function AvatarSection({ username, currentUrl, onChange }: { username: string; currentUrl?: string; onChange: (url: string) => void }) {
 
-  const handleFile = async (file: File) => {
-    if (!file.type.startsWith("image/")) return;
-    setUploading(true);
-    try {
-      const url = await uploadAvatar(username, file);
-      onUploaded(url);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setUploading(false);
-    }
-  };
+  const displayUrl = resolveAvatar(username, currentUrl);
+  const [inputVal, setInputVal] = useState(currentUrl || "");
 
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-      {/* Avatar preview */}
-      <div
-        style={{ width: 60, height: 60, borderRadius: "50%", border: "2px dashed var(--border)", overflow: "hidden", flexShrink: 0, cursor: "pointer", position: "relative" }}
-        onClick={() => inputRef.current?.click()}
-      >
-        {currentUrl ? (
-          <img src={currentUrl} alt="avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-        ) : (
-          <div style={{ width: "100%", height: "100%", background: "#f4f4f5", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-              <circle cx="10" cy="7" r="3" stroke="#a0a0b0" strokeWidth="1.5" />
-              <path d="M3 18c0-3.9 3.1-7 7-7s7 3.1 7 7" stroke="#a0a0b0" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-          </div>
-        )}
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      {/* Preview row */}
+      <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+        <div style={{ width: 64, height: 64, borderRadius: "50%", overflow: "hidden", border: "2px solid var(--border)", flexShrink: 0 }}>
+          <img
+            src={displayUrl}
+            alt="avatar"
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            onError={(e) => { (e.target as HTMLImageElement).src = resolveAvatar(username); }}
+          />
+        </div>
+        <div>
+          <p style={{ fontSize: 13, fontWeight: 500, color: "#0f0f11", marginBottom: 3 }}>
+            {currentUrl ? "Custom photo" : "Auto-generated avatar"}
+          </p>
+          <p style={{ fontSize: 12, color: "#a0a0b0", lineHeight: 1.5 }}>
+            {currentUrl ? "Using your custom image URL" : "Based on your username via DiceBear"}
+          </p>
+          {currentUrl && (
+            <button
+              onClick={() => { setInputVal(""); onChange(""); }}
+              style={{ fontSize: 12, color: "#dc2626", background: "none", border: "none", cursor: "pointer", padding: 0, marginTop: 4, fontFamily: "inherit" }}
+            >
+              Remove → use auto avatar
+            </button>
+          )}
+        </div>
       </div>
 
+      {/* URL input */}
       <div>
-        <button className="btn btn-secondary" onClick={() => inputRef.current?.click()} disabled={uploading} style={{ fontSize: 13 }}>
-          {uploading ? "Uploading…" : currentUrl ? "Change photo" : "Upload photo"}
-        </button>
-        <p style={{ fontSize: 12, color: "#a0a0b0", marginTop: 4 }}>JPG, PNG or GIF · Max 2MB</p>
+        <Label>Custom image URL (optional)</Label>
+        <div style={{ display: "flex", gap: 8 }}>
+          <input
+            className="input-field"
+            value={inputVal}
+            onChange={(e) => setInputVal(e.target.value)}
+            placeholder="https://example.com/your-photo.jpg"
+            style={{ fontSize: 13 }}
+          />
+          <button
+            className="btn btn-secondary"
+            onClick={() => onChange(inputVal.trim())}
+            style={{ flexShrink: 0, fontSize: 13 }}
+          >
+            Apply
+          </button>
+        </div>
+        <p style={{ fontSize: 12, color: "#a0a0b0", marginTop: 6 }}>
+          Paste a direct image link from Twitter, GitHub, LinkedIn, Imgur, etc.
+        </p>
       </div>
-
-      <input ref={inputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
     </div>
   );
 }
@@ -577,10 +585,10 @@ export default function DashboardPage() {
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
               <SectionCard title="Profile">
                 <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                  <AvatarUploader
+                  <AvatarSection
                     username={activeUsername}
                     currentUrl={pageData?.avatarUrl}
-                    onUploaded={(url) => update({ avatarUrl: url })}
+                    onChange={(url) => update({ avatarUrl: url })}
                   />
                   <hr className="divider" />
                   <div>

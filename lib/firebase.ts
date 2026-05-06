@@ -1,6 +1,5 @@
 import { initializeApp, getApps } from "firebase/app";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
-import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -13,7 +12,6 @@ const firebaseConfig = {
 
 const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 export const db = getFirestore(app);
-export const storage = getStorage(app);
 
 export type ButtonStyle = "rounded" | "pill" | "sharp";
 export type ThemeId = "light" | "dark" | "rose" | "sky" | "sage" | "violet" | "peach" | "slate";
@@ -77,10 +75,4 @@ export async function createOrUpdatePage(username: string, data: Partial<PageDat
 export async function updateLinks(username: string, links: LinkItem[]): Promise<void> {
   const ref = doc(db, "pages", username.toLowerCase());
   await updateDoc(ref, { links, updatedAt: serverTimestamp() });
-}
-
-export async function uploadAvatar(username: string, file: File): Promise<string> {
-  const storageRef = ref(storage, `avatars/${username.toLowerCase()}`);
-  await uploadBytes(storageRef, file);
-  return getDownloadURL(storageRef);
 }
