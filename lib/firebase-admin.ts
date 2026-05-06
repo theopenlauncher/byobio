@@ -1,5 +1,5 @@
 import { initializeApp, getApps, cert, App } from "firebase-admin/app";
-import { getFirestore } from "firebase-admin/firestore";
+import { getFirestore, Firestore } from "firebase-admin/firestore";
 import { PageData, DEFAULT_THEME } from "./firebase";
 
 function getAdminApp(): App {
@@ -12,16 +12,20 @@ function getAdminApp(): App {
   return initializeApp({ projectId });
 }
 
+export function getAdminDb(): Firestore {
+  return getFirestore(getAdminApp());
+}
+
 export async function getPageAdmin(username: string): Promise<PageData | null> {
   try {
-    const app = getAdminApp();
-    const db = getFirestore(app);
+    const db = getAdminDb();
     const ref = db.collection("pages").doc(username.toLowerCase());
     const snap = await ref.get();
     if (!snap.exists) return null;
-    const data = snap.data() as PageData;
-    // Ensure theme exists with defaults
+    const data = snap.data() as PageData & { pinHash?: string };
     if (!data.theme) data.theme = DEFAULT_THEME;
+    // Never expose pinHash to the client
+    delete (data as unknown as Record<string, unknown>).pinHash;
     return data;
   } catch (err) {
     console.error("getPageAdmin error:", err);

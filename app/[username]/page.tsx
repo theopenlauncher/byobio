@@ -32,10 +32,5 @@ export default async function UserPage({ params }: Props) {
   const { username } = await params;
   const page = await getPageAdmin(username);
 
-  const serializable = page ? {
-    ...page,
-    updatedAt: null,
-  } : null;
-
-  return <PublicPageClient page={serializable} username={username} />;
+  return <PublicPageClient page={page} username={username} />;
 }

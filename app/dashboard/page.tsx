@@ -3,27 +3,28 @@
 import { useState, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
-import { resolveAvatar } from "@/lib/avatar";
 import {
   getPage, createOrUpdatePage,
   PageData, LinkItem, PageTheme, DEFAULT_THEME,
 } from "@/lib/firebase";
 import { detectSocialPlatform, THEMES, BUTTON_STYLES, getThemeBg } from "@/lib/themes";
+import { resolveAvatar } from "@/lib/avatar";
+import { isValidPin } from "@/lib/auth";
 
 const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Lynkz";
 
 function generateId() { return Math.random().toString(36).slice(2, 10); }
 
-// ── Small reusable pieces ─────────────────────────────────────────────────────
+// ── Small UI primitives ───────────────────────────────────────────────────────
 
 function Label({ children }: { children: React.ReactNode }) {
-  return <p style={{ fontSize: 12, fontWeight: 600, color: "#6b6b7b", marginBottom: 6, letterSpacing: "0.01em" }}>{children}</p>;
+  return <p style={{ fontSize: 12, fontWeight: 600, color: "#6b6b7b", marginBottom: 6 }}>{children}</p>;
 }
 
 function SectionCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div style={{ background: "#fff", border: "1.5px solid var(--border)", borderRadius: 16, overflow: "hidden" }}>
-      <div style={{ padding: "14px 20px", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center" }}>
+      <div style={{ padding: "13px 20px", borderBottom: "1px solid var(--border)" }}>
         <p style={{ fontSize: 13, fontWeight: 600, color: "#0f0f11" }}>{title}</p>
       </div>
       <div style={{ padding: 20 }}>{children}</div>
@@ -31,34 +32,50 @@ function SectionCard({ title, children }: { title: string; children: React.React
   );
 }
 
+function ErrorBox({ message }: { message: string }) {
+  return (
+    <div style={{ padding: "10px 14px", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 10, fontSize: 13, color: "#dc2626", lineHeight: 1.5 }}>
+      {message}
+    </div>
+  );
+}
+
+// ── PIN dots display ──────────────────────────────────────────────────────────
+function PinDots({ length, filled }: { length: number; filled: number }) {
+  return (
+    <div style={{ display: "flex", gap: 10, justifyContent: "center", margin: "8px 0" }}>
+      {Array.from({ length }).map((_, i) => (
+        <motion.div
+          key={i}
+          animate={{ scale: i < filled ? 1.1 : 1 }}
+          transition={{ duration: 0.1 }}
+          style={{
+            width: 14, height: 14, borderRadius: "50%",
+            background: i < filled ? "#18181b" : "transparent",
+            border: "2px solid " + (i < filled ? "#18181b" : "#d1d5db"),
+            transition: "background 0.15s",
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 // ── Link Row ──────────────────────────────────────────────────────────────────
 function LinkRow({ link, onUpdate, onDelete, onToggle }: {
-  link: LinkItem;
-  onUpdate: (l: LinkItem) => void;
-  onDelete: () => void;
-  onToggle: () => void;
+  link: LinkItem; onUpdate: (l: LinkItem) => void; onDelete: () => void; onToggle: () => void;
 }) {
   const social = detectSocialPlatform(link.url);
-
   return (
     <motion.div
-      layout
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.97, y: -4 }}
-      transition={{ duration: 0.2 }}
-      style={{
-        background: "#fff", border: "1.5px solid var(--border)", borderRadius: 12, padding: 14,
-        opacity: link.active ? 1 : 0.55,
-      }}
+      layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: 0.2 }}
+      style={{ background: "#fff", border: "1.5px solid var(--border)", borderRadius: 12, padding: 14, opacity: link.active ? 1 : 0.55 }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
-        {/* Social badge or dot */}
         {social ? (
           <div style={{ width: 28, height: 28, borderRadius: 8, background: social.color + "15", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill={social.color}>
-              <path d={social.icon} />
-            </svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill={social.color}><path d={social.icon} /></svg>
           </div>
         ) : (
           <div style={{ width: 28, height: 28, borderRadius: 8, background: "#f4f4f5", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
@@ -67,88 +84,47 @@ function LinkRow({ link, onUpdate, onDelete, onToggle }: {
             </svg>
           </div>
         )}
-
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ fontSize: 13, fontWeight: 500, color: "#0f0f11", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {link.title || "Untitled link"}
-          </p>
+          <p style={{ fontSize: 13, fontWeight: 500, color: "#0f0f11", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{link.title || "Untitled link"}</p>
           {social && <p style={{ fontSize: 11, color: social.color, fontWeight: 500 }}>{social.name}</p>}
         </div>
-
-        {/* Toggle */}
-        <button onClick={onToggle} className={`toggle ${link.active ? "on" : "off"}`} title={link.active ? "Hide" : "Show"}>
-          <span className="toggle-thumb" />
-        </button>
-
-        {/* Delete */}
-        <button onClick={onDelete} className="btn btn-danger" style={{ padding: "5px 8px", borderRadius: 8, fontSize: 12 }} title="Delete">
+        <button onClick={onToggle} className={`toggle ${link.active ? "on" : "off"}`}><span className="toggle-thumb" /></button>
+        <button onClick={onDelete} className="btn btn-danger" style={{ padding: "5px 8px", borderRadius: 8 }}>
           <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
             <path d="M1.5 3h10M4.5 3V2a1 1 0 012 0v1M5 5.5v4M8 5.5v4M2.5 3l.7 7.5a1 1 0 001 .9h4.6a1 1 0 001-.9l.7-7.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
           </svg>
         </button>
       </div>
-
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-        <input
-          className="input-field"
-          value={link.title}
-          onChange={(e) => onUpdate({ ...link, title: e.target.value })}
-          placeholder="Link title"
-          style={{ fontSize: 13 }}
-        />
-        <input
-          className="input-field"
-          type="url"
-          value={link.url}
-          onChange={(e) => onUpdate({ ...link, url: e.target.value })}
-          placeholder="https://example.com"
-          style={{ fontSize: 13 }}
-        />
+        <input className="input-field" value={link.title} onChange={(e) => onUpdate({ ...link, title: e.target.value })} placeholder="Link title" style={{ fontSize: 13 }} />
+        <input className="input-field" type="url" value={link.url} onChange={(e) => onUpdate({ ...link, url: e.target.value })} placeholder="https://example.com" style={{ fontSize: 13 }} />
       </div>
     </motion.div>
   );
 }
 
-// ── Theme Picker ───────────────────────────────────────────────────────────────
+// ── Theme Picker ──────────────────────────────────────────────────────────────
 function ThemePicker({ theme, onChange }: { theme: PageTheme; onChange: (t: PageTheme) => void }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-      {/* Color themes */}
       <div>
         <Label>Color theme</Label>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
           {THEMES.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => onChange({ ...theme, ...t, buttonStyle: theme.buttonStyle })}
-              style={{
-                border: theme.id === t.id ? "2.5px solid #18181b" : "1.5px solid var(--border)",
-                borderRadius: 10, padding: 4, cursor: "pointer", background: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 5,
-              }}
-              title={t.name}
-            >
+            <button key={t.id} onClick={() => onChange({ ...theme, ...t, buttonStyle: theme.buttonStyle })}
+              style={{ border: theme.id === t.id ? "2.5px solid #18181b" : "1.5px solid var(--border)", borderRadius: 10, padding: 4, cursor: "pointer", background: "none" }}>
               <div style={{ width: "100%", aspectRatio: "1.5", borderRadius: 6, background: t.preview, border: "1px solid rgba(0,0,0,0.06)" }} />
-              <span style={{ fontSize: 10, fontWeight: 500, color: "#6b6b7b" }}>{t.name}</span>
+              <span style={{ fontSize: 10, fontWeight: 500, color: "#6b6b7b", display: "block", marginTop: 4 }}>{t.name}</span>
             </button>
           ))}
         </div>
       </div>
-
-      {/* Button style */}
       <div>
         <Label>Button style</Label>
         <div style={{ display: "flex", gap: 8 }}>
           {BUTTON_STYLES.map((s) => (
-            <button
-              key={s.id}
-              onClick={() => onChange({ ...theme, buttonStyle: s.id })}
-              style={{
-                flex: 1, padding: "8px 0", background: theme.buttonStyle === s.id ? "#18181b" : "#f4f4f5",
-                color: theme.buttonStyle === s.id ? "white" : "#6b6b7b",
-                border: "1.5px solid " + (theme.buttonStyle === s.id ? "#18181b" : "var(--border)"),
-                borderRadius: s.radius, cursor: "pointer", fontSize: 12, fontWeight: 500, fontFamily: "inherit",
-              }}
-            >
+            <button key={s.id} onClick={() => onChange({ ...theme, buttonStyle: s.id })}
+              style={{ flex: 1, padding: "8px 0", background: theme.buttonStyle === s.id ? "#18181b" : "#f4f4f5", color: theme.buttonStyle === s.id ? "white" : "#6b6b7b", border: "1.5px solid " + (theme.buttonStyle === s.id ? "#18181b" : "var(--border)"), borderRadius: s.radius, cursor: "pointer", fontSize: 12, fontWeight: 500, fontFamily: "inherit" }}>
               {s.name}
             </button>
           ))}
@@ -158,18 +134,44 @@ function ThemePicker({ theme, onChange }: { theme: PageTheme; onChange: (t: Page
   );
 }
 
-// ── Live Preview ───────────────────────────────────────────────────────────────
+// ── Avatar Section ────────────────────────────────────────────────────────────
+function AvatarSection({ username, currentUrl, onChange }: { username: string; currentUrl?: string; onChange: (url: string) => void }) {
+  const displayUrl = resolveAvatar(username, currentUrl);
+  const [inputVal, setInputVal] = useState(currentUrl || "");
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+        <div style={{ width: 64, height: 64, borderRadius: "50%", overflow: "hidden", border: "2px solid var(--border)", flexShrink: 0 }}>
+          <img src={displayUrl} alt="avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={(e) => { (e.target as HTMLImageElement).src = resolveAvatar(username); }} />
+        </div>
+        <div>
+          <p style={{ fontSize: 13, fontWeight: 500, color: "#0f0f11", marginBottom: 3 }}>{currentUrl ? "Custom photo" : "Auto-generated avatar"}</p>
+          <p style={{ fontSize: 12, color: "#a0a0b0", lineHeight: 1.5 }}>{currentUrl ? "Using your custom image URL" : "Based on your username via DiceBear"}</p>
+          {currentUrl && <button onClick={() => { setInputVal(""); onChange(""); }} style={{ fontSize: 12, color: "#dc2626", background: "none", border: "none", cursor: "pointer", padding: 0, marginTop: 4, fontFamily: "inherit" }}>Remove → use auto avatar</button>}
+        </div>
+      </div>
+      <div>
+        <Label>Custom image URL (optional)</Label>
+        <div style={{ display: "flex", gap: 8 }}>
+          <input className="input-field" value={inputVal} onChange={(e) => setInputVal(e.target.value)} placeholder="https://example.com/photo.jpg" style={{ fontSize: 13 }} />
+          <button className="btn btn-secondary" onClick={() => onChange(inputVal.trim())} style={{ flexShrink: 0, fontSize: 13 }}>Apply</button>
+        </div>
+        <p style={{ fontSize: 12, color: "#a0a0b0", marginTop: 6 }}>Paste a direct image link from Twitter, GitHub, LinkedIn, Imgur, etc.</p>
+      </div>
+    </div>
+  );
+}
+
+// ── Live Preview ──────────────────────────────────────────────────────────────
 function LivePreview({ pageData, username }: { pageData: PageData | null; username: string }) {
   const theme = pageData?.theme || DEFAULT_THEME;
   const links = pageData?.links?.filter((l) => l.active) || [];
-  const title = pageData?.title || (username ? username : "Your Name");
+  const title = pageData?.title || username || "Your Name";
   const bio = pageData?.bio || "";
   const btnRadius = theme.buttonStyle === "pill" ? "999px" : theme.buttonStyle === "sharp" ? "4px" : "12px";
   const bg = getThemeBg(theme);
-
   return (
     <div style={{ position: "sticky", top: 72 }}>
-      {/* Browser chrome */}
       <div style={{ background: "#f4f4f5", border: "1.5px solid var(--border)", borderRadius: 14, overflow: "hidden", boxShadow: "0 4px 16px rgba(0,0,0,0.07)" }}>
         <div style={{ padding: "10px 14px", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", gap: 8 }}>
           <div style={{ display: "flex", gap: 5 }}>
@@ -179,18 +181,13 @@ function LivePreview({ pageData, username }: { pageData: PageData | null; userna
             lynkz.app/{username || "yourname"}
           </div>
         </div>
-
-        {/* Page content */}
         <div style={{ background: bg, minHeight: 420, padding: "32px 20px 24px", display: "flex", flexDirection: "column", alignItems: "center" }}>
-          {/* Avatar */}
           <div style={{ width: 72, height: 72, borderRadius: "50%", marginBottom: 12, overflow: "hidden", border: "3px solid " + (theme.cardColor + "80"), boxShadow: "0 4px 16px rgba(0,0,0,0.1)", flexShrink: 0 }}>
             <img src={resolveAvatar(username, pageData?.avatarUrl)} alt="avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           </div>
           <p style={{ fontWeight: 700, fontSize: 15, color: theme.textColor, marginBottom: 4, textAlign: "center" }}>{title}</p>
           {bio && <p style={{ fontSize: 12, color: theme.mutedColor, marginBottom: 16, textAlign: "center", maxWidth: 200, lineHeight: 1.5 }}>{bio}</p>}
           {!bio && <div style={{ marginBottom: 12 }} />}
-
-          {/* Links */}
           <div style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%" }}>
             <AnimatePresence>
               {links.length === 0
@@ -198,20 +195,11 @@ function LivePreview({ pageData, username }: { pageData: PageData | null; userna
                 : links.map((link) => {
                     const social = detectSocialPlatform(link.url);
                     return (
-                      <motion.div
-                        key={link.id}
-                        initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                        style={{ background: theme.cardColor, borderRadius: btnRadius, padding: "10px 14px", display: "flex", alignItems: "center", justifyContent: "space-between", boxShadow: "0 1px 4px rgba(0,0,0,0.07)", border: "1px solid rgba(0,0,0,0.05)" }}
-                      >
+                      <motion.div key={link.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                        style={{ background: theme.cardColor, borderRadius: btnRadius, padding: "10px 14px", display: "flex", alignItems: "center", justifyContent: "space-between", boxShadow: "0 1px 4px rgba(0,0,0,0.07)", border: "1px solid rgba(0,0,0,0.05)" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-                          {social && (
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill={social.color} style={{ flexShrink: 0 }}>
-                              <path d={social.icon} />
-                            </svg>
-                          )}
-                          <span style={{ fontSize: 12, fontWeight: 500, color: theme.textColor, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                            {link.title || "Untitled"}
-                          </span>
+                          {social && <svg width="13" height="13" viewBox="0 0 24 24" fill={social.color} style={{ flexShrink: 0 }}><path d={social.icon} /></svg>}
+                          <span style={{ fontSize: 12, fontWeight: 500, color: theme.textColor, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{link.title || "Untitled"}</span>
                         </div>
                         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ color: theme.mutedColor, flexShrink: 0 }}>
                           <path d="M2.5 6h7M6 2.5L9.5 6 6 9.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
@@ -222,16 +210,11 @@ function LivePreview({ pageData, username }: { pageData: PageData | null; userna
               }
             </AnimatePresence>
           </div>
-
           <p style={{ fontSize: 10, color: theme.mutedColor + "99", marginTop: 20 }}>Made with {APP_NAME}</p>
         </div>
       </div>
-
-      {/* View live link */}
       {username && (
-        <a href={`/${username}`} target="_blank" rel="noopener noreferrer"
-          style={{ display: "block", textAlign: "center", marginTop: 12, fontSize: 13, color: "#6b6b7b", textDecoration: "none", fontWeight: 500 }}
-        >
+        <a href={`/${username}`} target="_blank" rel="noopener noreferrer" style={{ display: "block", textAlign: "center", marginTop: 12, fontSize: 13, color: "#6b6b7b", textDecoration: "none", fontWeight: 500 }}>
           Open live page ↗
         </a>
       )}
@@ -239,78 +222,26 @@ function LivePreview({ pageData, username }: { pageData: PageData | null; userna
   );
 }
 
-// ── Avatar Preview + URL input ─────────────────────────────────────────────────
-function AvatarSection({ username, currentUrl, onChange }: { username: string; currentUrl?: string; onChange: (url: string) => void }) {
+// ── Auth Step Types ───────────────────────────────────────────────────────────
+type AuthStep = "username" | "new-pin" | "returning-pin";
 
-  const displayUrl = resolveAvatar(username, currentUrl);
-  const [inputVal, setInputVal] = useState(currentUrl || "");
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      {/* Preview row */}
-      <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-        <div style={{ width: 64, height: 64, borderRadius: "50%", overflow: "hidden", border: "2px solid var(--border)", flexShrink: 0 }}>
-          <img
-            src={displayUrl}
-            alt="avatar"
-            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-            onError={(e) => { (e.target as HTMLImageElement).src = resolveAvatar(username); }}
-          />
-        </div>
-        <div>
-          <p style={{ fontSize: 13, fontWeight: 500, color: "#0f0f11", marginBottom: 3 }}>
-            {currentUrl ? "Custom photo" : "Auto-generated avatar"}
-          </p>
-          <p style={{ fontSize: 12, color: "#a0a0b0", lineHeight: 1.5 }}>
-            {currentUrl ? "Using your custom image URL" : "Based on your username via DiceBear"}
-          </p>
-          {currentUrl && (
-            <button
-              onClick={() => { setInputVal(""); onChange(""); }}
-              style={{ fontSize: 12, color: "#dc2626", background: "none", border: "none", cursor: "pointer", padding: 0, marginTop: 4, fontFamily: "inherit" }}
-            >
-              Remove → use auto avatar
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* URL input */}
-      <div>
-        <Label>Custom image URL (optional)</Label>
-        <div style={{ display: "flex", gap: 8 }}>
-          <input
-            className="input-field"
-            value={inputVal}
-            onChange={(e) => setInputVal(e.target.value)}
-            placeholder="https://example.com/your-photo.jpg"
-            style={{ fontSize: 13 }}
-          />
-          <button
-            className="btn btn-secondary"
-            onClick={() => onChange(inputVal.trim())}
-            style={{ flexShrink: 0, fontSize: 13 }}
-          >
-            Apply
-          </button>
-        </div>
-        <p style={{ fontSize: 12, color: "#a0a0b0", marginTop: 6 }}>
-          Paste a direct image link from Twitter, GitHub, LinkedIn, Imgur, etc.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-// ── Main Dashboard ─────────────────────────────────────────────────────────────
+// ── Main Dashboard ────────────────────────────────────────────────────────────
 export default function DashboardPage() {
+  // Auth state
+  const [step, setStep] = useState<AuthStep>("username");
   const [usernameInput, setUsernameInput] = useState("");
+  const [pinInput, setPinInput] = useState("");
+  const [confirmPin, setConfirmPin] = useState("");
+  const [isNewUser, setIsNewUser] = useState(false);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [locked, setLocked] = useState(false);
+
+  // Editor state
   const [activeUsername, setActiveUsername] = useState("");
   const [pageData, setPageData] = useState<PageData | null>(null);
-  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [error, setError] = useState("");
   const [newTitle, setNewTitle] = useState("");
   const [newUrl, setNewUrl] = useState("");
   const [activeTab, setActiveTab] = useState<"links" | "profile" | "design">("links");
@@ -330,24 +261,80 @@ export default function DashboardPage() {
     }, 700);
   }, []);
 
-  const handleLoad = async () => {
+  // ── Step 1: Check if username exists ───────────────────────────────────────
+  const handleUsernameSubmit = async () => {
     const un = usernameInput.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
     if (!un) return;
-    setError(""); setLoading(true);
+    setAuthLoading(true);
+    setAuthError("");
     try {
       const existing = await getPage(un);
       if (existing) {
-        setPageData({ ...existing, theme: existing.theme || DEFAULT_THEME });
+        setIsNewUser(false);
+        setStep("returning-pin");
       } else {
-        const fresh: PageData = { username: un, title: un, bio: "", links: [], theme: DEFAULT_THEME };
-        await createOrUpdatePage(un, fresh);
-        setPageData(fresh);
+        setIsNewUser(true);
+        setStep("new-pin");
       }
-      setActiveUsername(un);
-    } catch { setError("Could not connect to Firebase. Check your environment variables."); }
-    finally { setLoading(false); }
+      setUsernameInput(un);
+    } catch {
+      setAuthError("Connection error. Please try again.");
+    } finally {
+      setAuthLoading(false);
+    }
   };
 
+  // ── Step 2a: New user — set PIN ────────────────────────────────────────────
+  const handleSetPin = async () => {
+    if (!isValidPin(pinInput)) { setAuthError("PIN must be 4–6 digits."); return; }
+    if (pinInput !== confirmPin) { setAuthError("PINs don't match."); return; }
+    setAuthLoading(true);
+    setAuthError("");
+    try {
+      const res = await fetch("/api/auth/setup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: usernameInput, pin: pinInput }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setAuthError(data.error || "Setup failed."); return; }
+      // Load the page and enter dashboard
+      const page = await getPage(usernameInput);
+      setPageData(page || { username: usernameInput, title: usernameInput, bio: "", links: [], theme: DEFAULT_THEME });
+      setActiveUsername(usernameInput);
+    } catch {
+      setAuthError("Connection error. Please try again.");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  // ── Step 2b: Returning user — verify PIN ──────────────────────────────────
+  const handleVerifyPin = async () => {
+    if (!pinInput) return;
+    setAuthLoading(true);
+    setAuthError("");
+    try {
+      const res = await fetch("/api/auth/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: usernameInput, pin: pinInput }),
+      });
+      const data = await res.json();
+      if (res.status === 429) { setLocked(true); setAuthError(data.error); return; }
+      if (!res.ok) { setAuthError(data.error || "Incorrect PIN."); setPinInput(""); return; }
+      // Success — load page
+      const page = await getPage(usernameInput);
+      setPageData(page);
+      setActiveUsername(usernameInput);
+    } catch {
+      setAuthError("Connection error. Please try again.");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  // ── Editor helpers ─────────────────────────────────────────────────────────
   const update = (patch: Partial<PageData>) => {
     if (!pageData) return;
     const updated = { ...pageData, ...patch };
@@ -355,12 +342,9 @@ export default function DashboardPage() {
     scheduleAutoSave(updated);
   };
 
-  const updateTheme = (theme: PageTheme) => update({ theme });
-
   const updateLink = (id: string, link: LinkItem) => {
     if (!pageData) return;
-    const links = pageData.links.map((l) => l.id === id ? link : l);
-    update({ links });
+    update({ links: pageData.links.map((l) => l.id === id ? link : l) });
   };
 
   const deleteLink = (id: string) => {
@@ -370,8 +354,7 @@ export default function DashboardPage() {
 
   const toggleLink = (id: string) => {
     if (!pageData) return;
-    const links = pageData.links.map((l) => l.id === id ? { ...l, active: !l.active } : l);
-    update({ links });
+    update({ links: pageData.links.map((l) => l.id === id ? { ...l, active: !l.active } : l) });
   };
 
   const addLink = () => {
@@ -387,91 +370,166 @@ export default function DashboardPage() {
     { id: "design" as const, label: "Design" },
   ];
 
-  // ── Username entry screen ──────────────────────────────────────────────────
-  if (!activeUsername) {
+  // ── Shared auth card wrapper ───────────────────────────────────────────────
+  const AuthCard = ({ children }: { children: React.ReactNode }) => (
+    <div style={{ minHeight: "100vh", background: "#f7f7f8", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} style={{ width: "100%", maxWidth: 400 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 32 }}>
+          <div style={{ width: 32, height: 32, background: "#18181b", borderRadius: 9, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <svg width="16" height="16" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M7 2l5 5-5 5" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </div>
+          <span style={{ fontWeight: 700, fontSize: 18, color: "#0f0f11" }}>{APP_NAME}</span>
+        </div>
+        <div style={{ background: "#fff", border: "1.5px solid var(--border)", borderRadius: 20, padding: 32, boxShadow: "0 4px 24px rgba(0,0,0,0.06)" }}>
+          {children}
+        </div>
+      </motion.div>
+    </div>
+  );
+
+  // ── Render: Step 1 — Username ──────────────────────────────────────────────
+  if (step === "username") {
     return (
-      <div style={{ minHeight: "100vh", background: "#f7f7f8", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
-        <motion.div
-          initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
-          style={{ width: "100%", maxWidth: 420 }}
-        >
-          {/* Logo */}
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 40 }}>
-            <div style={{ width: 32, height: 32, background: "#18181b", borderRadius: 9, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <svg width="16" height="16" viewBox="0 0 14 14" fill="none">
-                <path d="M2 7h10M7 2l5 5-5 5" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </div>
-            <span style={{ fontWeight: 700, fontSize: 18, color: "#0f0f11" }}>{APP_NAME}</span>
+      <AuthCard>
+        <h1 style={{ fontSize: 22, fontWeight: 700, color: "#0f0f11", marginBottom: 6, letterSpacing: "-0.02em" }}>Welcome to {APP_NAME}</h1>
+        <p style={{ fontSize: 14, color: "#6b6b7b", marginBottom: 28, lineHeight: 1.5 }}>Enter your username to create or access your link page.</p>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div style={{ position: "relative" }}>
+            <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 14, color: "#a0a0b0", pointerEvents: "none" }}>lynkz.app/</span>
+            <input
+              className="input-field" value={usernameInput}
+              onChange={(e) => setUsernameInput(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ""))}
+              onKeyDown={(e) => e.key === "Enter" && handleUsernameSubmit()}
+              placeholder="yourname" style={{ paddingLeft: 92, fontSize: 15 }} autoFocus
+            />
           </div>
-
-          <div style={{ background: "#fff", border: "1.5px solid var(--border)", borderRadius: 20, padding: 32, boxShadow: "0 4px 24px rgba(0,0,0,0.06)" }}>
-            <h1 style={{ fontSize: 22, fontWeight: 700, color: "#0f0f11", marginBottom: 6, letterSpacing: "-0.02em" }}>
-              Enter your username
-            </h1>
-            <p style={{ fontSize: 14, color: "#6b6b7b", marginBottom: 28, lineHeight: 1.5 }}>
-              This becomes your URL. New? We&apos;ll create your page. Returning? We&apos;ll load your links.
-            </p>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <div style={{ position: "relative" }}>
-                <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 14, color: "#a0a0b0", pointerEvents: "none", userSelect: "none" }}>
-                  lynkz.app/
-                </span>
-                <input
-                  className="input-field"
-                  value={usernameInput}
-                  onChange={(e) => setUsernameInput(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ""))}
-                  onKeyDown={(e) => e.key === "Enter" && handleLoad()}
-                  placeholder="yourname"
-                  style={{ paddingLeft: 92, fontSize: 15 }}
-                  autoFocus
-                />
-              </div>
-              <button onClick={handleLoad} disabled={loading || !usernameInput.trim()} className="btn btn-primary"
-                style={{ width: "100%", padding: "12px", fontSize: 15, borderRadius: 12, opacity: loading || !usernameInput.trim() ? 0.5 : 1 }}>
-                {loading ? "Loading…" : "Continue →"}
-              </button>
-            </div>
-
-            {error && (
-              <div style={{ marginTop: 14, padding: "10px 14px", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 8, fontSize: 13, color: "#dc2626" }}>
-                {error}
-              </div>
-            )}
-
-            <p style={{ fontSize: 12, color: "#a0a0b0", marginTop: 16, textAlign: "center" }}>
-              No account needed · Your username is your key
-            </p>
-          </div>
-        </motion.div>
-      </div>
+          {authError && <ErrorBox message={authError} />}
+          <button onClick={handleUsernameSubmit} disabled={authLoading || !usernameInput.trim()} className="btn btn-primary"
+            style={{ width: "100%", padding: "12px", fontSize: 15, borderRadius: 12, opacity: authLoading || !usernameInput.trim() ? 0.5 : 1 }}>
+            {authLoading ? "Checking…" : "Continue →"}
+          </button>
+        </div>
+        <p style={{ fontSize: 12, color: "#a0a0b0", marginTop: 16, textAlign: "center" }}>New users will set a PIN · Returning users will verify theirs</p>
+      </AuthCard>
     );
   }
 
-  // ── Main editor ────────────────────────────────────────────────────────────
+  // ── Render: Step 2a — New user, set PIN ───────────────────────────────────
+  if (step === "new-pin") {
+    return (
+      <AuthCard>
+        <button onClick={() => { setStep("username"); setAuthError(""); setPinInput(""); setConfirmPin(""); }}
+          style={{ background: "none", border: "none", cursor: "pointer", fontSize: 13, color: "#6b6b7b", marginBottom: 20, padding: 0, fontFamily: "inherit", display: "flex", alignItems: "center", gap: 4 }}>
+          ← Back
+        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+          <div style={{ width: 36, height: 36, borderRadius: 10, background: "#f0fdf4", border: "1px solid #bbf7d0", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 1a5 5 0 00-5 5v2H3a1 1 0 00-1 1v7a1 1 0 001 1h12a1 1 0 001-1V9a1 1 0 00-1-1h-1V6a5 5 0 00-5-5zm3 7H6V6a3 3 0 116 0v2z" fill="#16a34a" /></svg>
+          </div>
+          <div>
+            <h1 style={{ fontSize: 18, fontWeight: 700, color: "#0f0f11", letterSpacing: "-0.02em" }}>Create your PIN</h1>
+            <p style={{ fontSize: 12, color: "#6b6b7b" }}>@{usernameInput} · New page</p>
+          </div>
+        </div>
+        <p style={{ fontSize: 14, color: "#6b6b7b", marginBottom: 24, lineHeight: 1.5 }}>
+          Set a 4–6 digit PIN to protect your page. You&apos;ll need this every time you want to edit.
+        </p>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div>
+            <Label>Choose a PIN</Label>
+            <PinDots length={6} filled={pinInput.length} />
+            <input
+              className="input-field" type="password" inputMode="numeric" pattern="[0-9]*"
+              value={pinInput} onChange={(e) => setPinInput(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              onKeyDown={(e) => e.key === "Enter" && handleSetPin()}
+              placeholder="4–6 digits" style={{ textAlign: "center", fontSize: 20, letterSpacing: 8 }} autoFocus
+            />
+          </div>
+          <div>
+            <Label>Confirm PIN</Label>
+            <PinDots length={6} filled={confirmPin.length} />
+            <input
+              className="input-field" type="password" inputMode="numeric" pattern="[0-9]*"
+              value={confirmPin} onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              onKeyDown={(e) => e.key === "Enter" && handleSetPin()}
+              placeholder="Re-enter PIN" style={{ textAlign: "center", fontSize: 20, letterSpacing: 8 }}
+            />
+          </div>
+          {authError && <ErrorBox message={authError} />}
+          <button onClick={handleSetPin} disabled={authLoading || !pinInput || !confirmPin} className="btn btn-primary"
+            style={{ width: "100%", padding: "12px", fontSize: 15, borderRadius: 12, opacity: authLoading || !pinInput || !confirmPin ? 0.5 : 1 }}>
+            {authLoading ? "Creating your page…" : "Create page →"}
+          </button>
+        </div>
+        <div style={{ marginTop: 16, padding: "10px 14px", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 10, fontSize: 12, color: "#92400e", lineHeight: 1.5 }}>
+          ⚠️ There is no PIN recovery. Write it down somewhere safe.
+        </div>
+      </AuthCard>
+    );
+  }
+
+  // ── Render: Step 2b — Returning user, verify PIN ──────────────────────────
+  if (step === "returning-pin") {
+    return (
+      <AuthCard>
+        <button onClick={() => { setStep("username"); setAuthError(""); setPinInput(""); setLocked(false); }}
+          style={{ background: "none", border: "none", cursor: "pointer", fontSize: 13, color: "#6b6b7b", marginBottom: 20, padding: 0, fontFamily: "inherit" }}>
+          ← Back
+        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+          <div style={{ width: 36, height: 36, borderRadius: 10, background: "#f5f3ff", border: "1px solid #ddd6fe", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 1a5 5 0 00-5 5v2H3a1 1 0 00-1 1v7a1 1 0 001 1h12a1 1 0 001-1V9a1 1 0 00-1-1h-1V6a5 5 0 00-5-5zm3 7H6V6a3 3 0 116 0v2z" fill="#7c3aed" /></svg>
+          </div>
+          <div>
+            <h1 style={{ fontSize: 18, fontWeight: 700, color: "#0f0f11", letterSpacing: "-0.02em" }}>Enter your PIN</h1>
+            <p style={{ fontSize: 12, color: "#6b6b7b" }}>@{usernameInput}</p>
+          </div>
+        </div>
+        <p style={{ fontSize: 14, color: "#6b6b7b", marginBottom: 24, lineHeight: 1.5 }}>Enter your PIN to access and edit your page. 3 wrong attempts will lock you out for 24 hours.</p>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div>
+            <PinDots length={6} filled={pinInput.length} />
+            <input
+              className="input-field" type="password" inputMode="numeric" pattern="[0-9]*"
+              value={pinInput} onChange={(e) => setPinInput(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              onKeyDown={(e) => e.key === "Enter" && handleVerifyPin()}
+              placeholder="Your PIN" style={{ textAlign: "center", fontSize: 20, letterSpacing: 8 }}
+              disabled={locked} autoFocus
+            />
+          </div>
+          {authError && <ErrorBox message={authError} />}
+          {!locked && (
+            <button onClick={handleVerifyPin} disabled={authLoading || !pinInput} className="btn btn-primary"
+              style={{ width: "100%", padding: "12px", fontSize: 15, borderRadius: 12, opacity: authLoading || !pinInput ? 0.5 : 1 }}>
+              {authLoading ? "Verifying…" : "Access dashboard →"}
+            </button>
+          )}
+        </div>
+      </AuthCard>
+    );
+  }
+
+  // ── Render: Main Editor ────────────────────────────────────────────────────
   return (
     <div style={{ minHeight: "100vh", background: "#f7f7f8" }}>
       {/* Top bar */}
       <div style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 50, background: "rgba(255,255,255,0.95)", backdropFilter: "blur(12px)", borderBottom: "1px solid var(--border)", height: 56, display: "flex", alignItems: "center", padding: "0 20px", gap: 16 }}>
         <Link href="/" style={{ display: "flex", alignItems: "center", gap: 7, textDecoration: "none", flexShrink: 0 }}>
           <div style={{ width: 26, height: 26, background: "#18181b", borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
-              <path d="M2 7h10M7 2l5 5-5 5" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M7 2l5 5-5 5" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </div>
           <span style={{ fontWeight: 700, fontSize: 14, color: "#0f0f11" }}>{APP_NAME}</span>
         </Link>
-
         <div style={{ width: 1, height: 20, background: "var(--border)" }} />
-
         <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 6 }}>
           <span style={{ fontSize: 13, color: "#6b6b7b" }}>@{activeUsername}</span>
-          <button onClick={() => { setActiveUsername(""); setPageData(null); }} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 11, color: "#a0a0b0", padding: "2px 6px" }}>
+          <button onClick={() => { setActiveUsername(""); setPageData(null); setStep("username"); setPinInput(""); setAuthError(""); setUsernameInput(""); }}
+            style={{ background: "none", border: "none", cursor: "pointer", fontSize: 11, color: "#a0a0b0", padding: "2px 6px", fontFamily: "inherit" }}>
             (switch)
           </button>
         </div>
-
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <AnimatePresence>
             {saving && <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ fontSize: 12, color: "#a0a0b0" }}>Saving…</motion.span>}
@@ -482,96 +540,54 @@ export default function DashboardPage() {
               </motion.span>
             )}
           </AnimatePresence>
-
-          <button
-            onClick={() => { const u = `${window.location.origin}/${activeUsername}`; navigator.clipboard.writeText(u); }}
-            className="btn btn-secondary" style={{ fontSize: 12, padding: "6px 12px", gap: 5 }}
-          >
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="4" y="4" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.2" /><path d="M2 8V2h6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" /></svg>
+          <button onClick={() => navigator.clipboard.writeText(`${window.location.origin}/${activeUsername}`)} className="btn btn-secondary" style={{ fontSize: 12, padding: "6px 12px" }}>
             Copy link
           </button>
-
           <a href={`/${activeUsername}`} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ fontSize: 12, padding: "6px 14px" }}>
             View page ↗
           </a>
         </div>
       </div>
 
-      {/* Content */}
-      <div style={{ paddingTop: 56, maxWidth: 1100, margin: "0 auto", padding: "72px 20px 40px", display: "grid", gridTemplateColumns: "1fr 340px", gap: 20, alignItems: "start" }}>
-        {/* Left editor col */}
+      {/* Editor grid */}
+      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "72px 20px 40px", display: "grid", gridTemplateColumns: "1fr 340px", gap: 20, alignItems: "start" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           {/* Tabs */}
           <div style={{ display: "flex", gap: 4, background: "#fff", border: "1.5px solid var(--border)", borderRadius: 12, padding: 4 }}>
             {tabs.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setActiveTab(t.id)}
-                style={{
-                  flex: 1, padding: "7px 0", borderRadius: 8, border: "none", cursor: "pointer", fontFamily: "inherit",
-                  fontSize: 13, fontWeight: 500,
-                  background: activeTab === t.id ? "#18181b" : "transparent",
-                  color: activeTab === t.id ? "white" : "#6b6b7b",
-                  transition: "all 0.15s",
-                }}
-              >
+              <button key={t.id} onClick={() => setActiveTab(t.id)}
+                style={{ flex: 1, padding: "7px 0", borderRadius: 8, border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 500, background: activeTab === t.id ? "#18181b" : "transparent", color: activeTab === t.id ? "white" : "#6b6b7b", transition: "all 0.15s" }}>
                 {t.label}
               </button>
             ))}
           </div>
 
-          {/* Tab: Links */}
+          {/* Links tab */}
           {activeTab === "links" && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {/* Add link */}
               <SectionCard title="Add a link">
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  <input
-                    className="input-field"
-                    value={newTitle}
-                    onChange={(e) => setNewTitle(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && addLink()}
-                    placeholder="Title — e.g. My YouTube Channel"
-                    style={{ fontSize: 14 }}
-                  />
-                  <input
-                    className="input-field"
-                    type="url"
-                    value={newUrl}
-                    onChange={(e) => setNewUrl(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && addLink()}
-                    placeholder="URL — https://youtube.com/..."
-                    style={{ fontSize: 14 }}
-                  />
-                  {/* Social preview */}
+                  <input className="input-field" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addLink()} placeholder="Title — e.g. My YouTube Channel" />
+                  <input className="input-field" type="url" value={newUrl} onChange={(e) => setNewUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addLink()} placeholder="URL — https://youtube.com/..." />
                   {newUrl && detectSocialPlatform(newUrl) && (() => {
                     const s = detectSocialPlatform(newUrl)!;
-                    return (
-                      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 10px", background: s.color + "10", borderRadius: 8, fontSize: 12, color: s.color, fontWeight: 500 }}>
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill={s.color}><path d={s.icon} /></svg>
-                        Detected: {s.name}
-                      </div>
-                    );
+                    return <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 10px", background: s.color + "10", borderRadius: 8, fontSize: 12, color: s.color, fontWeight: 500 }}>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill={s.color}><path d={s.icon} /></svg>
+                      Detected: {s.name}
+                    </div>;
                   })()}
-                  <button onClick={addLink} disabled={!newTitle.trim()} className="btn btn-primary"
-                    style={{ width: "100%", padding: "10px", borderRadius: 10, opacity: !newTitle.trim() ? 0.4 : 1 }}>
+                  <button onClick={addLink} disabled={!newTitle.trim()} className="btn btn-primary" style={{ width: "100%", padding: "10px", borderRadius: 10, opacity: !newTitle.trim() ? 0.4 : 1 }}>
                     + Add link
                   </button>
                 </div>
               </SectionCard>
-
-              {/* Links list */}
               <SectionCard title={`Your links (${pageData?.links?.length || 0})`}>
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   <AnimatePresence>
                     {(!pageData?.links || pageData.links.length === 0)
                       ? <p style={{ fontSize: 13, color: "#a0a0b0", textAlign: "center", padding: "24px 0" }}>No links yet. Add your first one above.</p>
                       : pageData.links.map((link) => (
-                          <LinkRow key={link.id} link={link}
-                            onUpdate={(l) => updateLink(link.id, l)}
-                            onDelete={() => deleteLink(link.id)}
-                            onToggle={() => toggleLink(link.id)}
-                          />
+                          <LinkRow key={link.id} link={link} onUpdate={(l) => updateLink(link.id, l)} onDelete={() => deleteLink(link.id)} onToggle={() => toggleLink(link.id)} />
                         ))
                     }
                   </AnimatePresence>
@@ -580,51 +596,23 @@ export default function DashboardPage() {
             </motion.div>
           )}
 
-          {/* Tab: Profile */}
+          {/* Profile tab */}
           {activeTab === "profile" && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
               <SectionCard title="Profile">
                 <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                  <AvatarSection
-                    username={activeUsername}
-                    currentUrl={pageData?.avatarUrl}
-                    onChange={(url) => update({ avatarUrl: url })}
-                  />
+                  <AvatarSection username={activeUsername} currentUrl={pageData?.avatarUrl} onChange={(url) => update({ avatarUrl: url })} />
                   <hr className="divider" />
-                  <div>
-                    <Label>Display name</Label>
-                    <input
-                      className="input-field"
-                      value={pageData?.title || ""}
-                      onChange={(e) => update({ title: e.target.value })}
-                      placeholder="Your Name"
-                    />
-                  </div>
-                  <div>
-                    <Label>Bio</Label>
-                    <textarea
-                      className="input-field"
-                      value={pageData?.bio || ""}
-                      onChange={(e) => update({ bio: e.target.value })}
-                      placeholder="A short bio about you…"
-                      rows={3}
-                      style={{ resize: "vertical", fontFamily: "inherit" }}
-                    />
-                  </div>
+                  <div><Label>Display name</Label><input className="input-field" value={pageData?.title || ""} onChange={(e) => update({ title: e.target.value })} placeholder="Your Name" /></div>
+                  <div><Label>Bio</Label><textarea className="input-field" value={pageData?.bio || ""} onChange={(e) => update({ bio: e.target.value })} placeholder="A short bio about you…" rows={3} style={{ resize: "vertical", fontFamily: "inherit" }} /></div>
                   <hr className="divider" />
                   <div>
                     <Label>Your page URL</Label>
                     <div style={{ display: "flex", gap: 8 }}>
-                      <div style={{ flex: 1, background: "#f7f7f8", border: "1.5px solid var(--border)", borderRadius: 12, padding: "10px 14px", fontSize: 14, color: "#6b6b7b", display: "flex", alignItems: "center" }}>
+                      <div style={{ flex: 1, background: "#f7f7f8", border: "1.5px solid var(--border)", borderRadius: 12, padding: "10px 14px", fontSize: 14, color: "#6b6b7b" }}>
                         lynkz.app/<strong style={{ color: "#0f0f11" }}>{activeUsername}</strong>
                       </div>
-                      <button
-                        className="btn btn-secondary"
-                        onClick={() => navigator.clipboard.writeText(`${window.location.origin}/${activeUsername}`)}
-                        style={{ flexShrink: 0 }}
-                      >
-                        Copy
-                      </button>
+                      <button className="btn btn-secondary" onClick={() => navigator.clipboard.writeText(`${window.location.origin}/${activeUsername}`)} style={{ flexShrink: 0 }}>Copy</button>
                     </div>
                   </div>
                 </div>
@@ -632,21 +620,18 @@ export default function DashboardPage() {
             </motion.div>
           )}
 
-          {/* Tab: Design */}
+          {/* Design tab */}
           {activeTab === "design" && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
               <SectionCard title="Page design">
-                <ThemePicker
-                  theme={pageData?.theme || DEFAULT_THEME}
-                  onChange={updateTheme}
-                />
+                <ThemePicker theme={pageData?.theme || DEFAULT_THEME} onChange={(t) => update({ theme: t })} />
               </SectionCard>
             </motion.div>
           )}
         </div>
 
-        {/* Right preview col */}
-        <div className="hidden lg:block" style={{ display: "block" }}>
+        {/* Preview */}
+        <div style={{ display: "block" }}>
           <p style={{ fontSize: 12, fontWeight: 600, color: "#a0a0b0", marginBottom: 10, letterSpacing: "0.05em", textTransform: "uppercase" }}>Live preview</p>
           <LivePreview pageData={pageData} username={activeUsername} />
         </div>
