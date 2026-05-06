@@ -7,50 +7,29 @@ const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Lynkz";
 export default function Navbar() {
   return (
     <motion.nav
-      initial={{ opacity: 0, y: -16 }}
+      initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-      className="fixed top-0 left-0 right-0 z-50"
+      transition={{ duration: 0.4 }}
+      style={{
+        position: "fixed", top: 0, left: 0, right: 0, zIndex: 50,
+        background: "rgba(255,255,255,0.85)",
+        backdropFilter: "blur(16px)",
+        borderBottom: "1px solid var(--border)",
+      }}
     >
-      <div
-        className="mx-auto max-w-6xl px-6 py-4 flex items-center justify-between"
-        style={{
-          background: "rgba(10,10,15,0.8)",
-          backdropFilter: "blur(20px)",
-          borderBottom: "1px solid rgba(255,255,255,0.05)",
-        }}
-      >
-        <Link href="/" className="flex items-center gap-2 group">
-          <div
-            className="w-7 h-7 rounded-lg flex items-center justify-center"
-            style={{ background: "var(--accent)" }}
-          >
+      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 24px", height: 56, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <Link href="/" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}>
+          <div style={{ width: 28, height: 28, background: "#18181b", borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <path
-                d="M2 7h10M7 2l5 5-5 5"
-                stroke="white"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
+              <path d="M2 7h10M7 2l5 5-5 5" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
-          <span
-            className="font-semibold text-base tracking-tight"
-            style={{ color: "var(--text)" }}
-          >
-            {APP_NAME}
-          </span>
+          <span style={{ fontWeight: 600, fontSize: 15, color: "var(--text)", letterSpacing: "-0.01em" }}>{APP_NAME}</span>
         </Link>
 
-        <div className="flex items-center gap-3">
-          <Link
-            href="/dashboard"
-            className="btn-primary px-4 py-2 text-sm font-medium"
-          >
-            Create your page
-          </Link>
-        </div>
+        <Link href="/dashboard" className="btn btn-primary" style={{ fontSize: 13, padding: "8px 16px" }}>
+          Create your page →
+        </Link>
       </div>
     </motion.nav>
   );

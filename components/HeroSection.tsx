@@ -4,144 +4,50 @@ import Link from "next/link";
 
 const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Lynkz";
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 24 },
-  show: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.7, delay: i * 0.1, ease: "easeOut" as const },
-  }),
-};
-
 export default function HeroSection() {
   return (
-    <section className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden">
-      {/* Grid background */}
-      <div className="absolute inset-0 grid-pattern opacity-60" />
+    <section style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "80px 24px 60px", position: "relative", overflow: "hidden", background: "#fff" }}>
+      {/* Subtle dot grid */}
+      <div style={{
+        position: "absolute", inset: 0, pointerEvents: "none",
+        backgroundImage: "radial-gradient(circle, #e4e4e7 1px, transparent 1px)",
+        backgroundSize: "28px 28px",
+        opacity: 0.6,
+      }} />
+      {/* Fade edges */}
+      <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse 80% 60% at 50% 50%, rgba(255,255,255,0) 0%, white 70%)", pointerEvents: "none" }} />
 
-      {/* Gradient blobs */}
-      <div className="absolute inset-0 hero-gradient" />
-
-      {/* Radial fade overlay */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(ellipse 100% 60% at 50% 100%, var(--bg) 0%, transparent 70%)",
-        }}
-      />
-
-      <div className="relative z-10 max-w-4xl mx-auto px-6 text-center pt-20">
-        {/* Badge */}
-        <motion.div
-          custom={0}
-          variants={fadeUp}
-          initial="hidden"
-          animate="show"
-          className="inline-flex items-center gap-2 mb-8"
-        >
-          <div
-            className="px-3 py-1.5 rounded-full text-xs font-medium tracking-wide flex items-center gap-1.5"
-            style={{
-              background: "rgba(110,90,240,0.12)",
-              border: "1px solid rgba(110,90,240,0.25)",
-              color: "var(--accent-light)",
-            }}
-          >
-            <span
-              className="w-1.5 h-1.5 rounded-full"
-              style={{ background: "var(--accent-light)" }}
-            />
+      <div style={{ position: "relative", zIndex: 1, maxWidth: 680, margin: "0 auto", textAlign: "center" }}>
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#f4f4f5", border: "1px solid #e4e4e7", borderRadius: 999, padding: "5px 12px", fontSize: 12, fontWeight: 500, color: "#6b6b7b", marginBottom: 28 }}>
+            <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#22c55e", display: "inline-block" }} />
             No account needed · Free forever
           </div>
         </motion.div>
 
-        {/* Headline */}
         <motion.h1
-          custom={1}
-          variants={fadeUp}
-          initial="hidden"
-          animate="show"
-          className="text-5xl sm:text-7xl leading-[1.05] tracking-tight mb-6"
-          style={{ fontWeight: 300 }}
+          initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.08 }}
+          style={{ fontSize: "clamp(40px, 7vw, 72px)", fontWeight: 700, letterSpacing: "-0.04em", lineHeight: 1.05, color: "#0f0f11", marginBottom: 20 }}
         >
-          <span className="font-serif italic gradient-text">One page</span>
-          <br />
-          <span style={{ color: "var(--text)" }}>for all your links</span>
+          One link.<br />
+          <span style={{ color: "#a0a0b0" }}>Everything you make.</span>
         </motion.h1>
 
-        {/* Subheadline */}
         <motion.p
-          custom={2}
-          variants={fadeUp}
-          initial="hidden"
-          animate="show"
-          className="text-lg sm:text-xl leading-relaxed max-w-xl mx-auto mb-10"
-          style={{ color: "var(--text-muted)" }}
+          initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.15 }}
+          style={{ fontSize: 18, color: "#6b6b7b", lineHeight: 1.6, maxWidth: 480, margin: "0 auto 36px", fontWeight: 400 }}
         >
-          Create your {APP_NAME} page in seconds. Share one link that connects
-          everyone to everything you create.
+          Create your {APP_NAME} page in seconds. Share one URL that connects people to everything you create, sell, or share.
         </motion.p>
 
-        {/* CTA */}
         <motion.div
-          custom={3}
-          variants={fadeUp}
-          initial="hidden"
-          animate="show"
-          className="flex flex-col sm:flex-row items-center justify-center gap-3"
+          initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.22 }}
+          style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}
         >
-          <Link
-            href="/dashboard"
-            className="btn-primary px-8 py-3.5 text-base font-medium inline-flex items-center gap-2 glow-accent"
-          >
-            Create your page
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <path
-                d="M3 8h10M9 4l4 4-4 4"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+          <Link href="/dashboard" className="btn btn-primary" style={{ fontSize: 15, padding: "13px 28px", borderRadius: 12, boxShadow: "0 2px 8px rgba(0,0,0,0.12)" }}>
+            Create your free page →
           </Link>
-          <span className="text-sm" style={{ color: "var(--text-subtle)" }}>
-            No signup · Just pick a username
-          </span>
-        </motion.div>
-
-        {/* Scroll hint */}
-        <motion.div
-          custom={5}
-          variants={fadeUp}
-          initial="hidden"
-          animate="show"
-          className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
-        >
-          <span className="text-xs" style={{ color: "var(--text-subtle)" }}>
-            Scroll to explore
-          </span>
-          <motion.div
-            animate={{ y: [0, 6, 0] }}
-            transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              fill="none"
-              style={{ color: "var(--text-subtle)" }}
-            >
-              <path
-                d="M8 3v10M4 9l4 4 4-4"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </motion.div>
+          <p style={{ fontSize: 13, color: "#a0a0b0" }}>Pick a username, add links — done in 60 seconds</p>
         </motion.div>
       </div>
     </section>

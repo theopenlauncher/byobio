@@ -1,12 +1,6 @@
 import { initializeApp, getApps } from "firebase/app";
-import {
-  getFirestore,
-  doc,
-  getDoc,
-  setDoc,
-  updateDoc,
-  serverTimestamp,
-} from "firebase/firestore";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
+import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -19,6 +13,10 @@ const firebaseConfig = {
 
 const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 export const db = getFirestore(app);
+export const storage = getStorage(app);
+
+export type ButtonStyle = "rounded" | "pill" | "sharp";
+export type ThemeId = "light" | "dark" | "rose" | "sky" | "sage" | "violet" | "peach" | "slate";
 
 export interface LinkItem {
   id: string;
@@ -27,14 +25,37 @@ export interface LinkItem {
   active: boolean;
 }
 
+export interface PageTheme {
+  id: ThemeId;
+  bgColor: string;
+  cardColor: string;
+  textColor: string;
+  mutedColor: string;
+  accentColor: string;
+  buttonStyle: ButtonStyle;
+  backgroundType: "solid" | "gradient" | "mesh";
+}
+
 export interface PageData {
   username: string;
   title: string;
   bio: string;
+  avatarUrl?: string;
   links: LinkItem[];
-  theme: string;
+  theme: PageTheme;
   updatedAt?: unknown;
 }
+
+export const DEFAULT_THEME: PageTheme = {
+  id: "light",
+  bgColor: "#f7f7f8",
+  cardColor: "#ffffff",
+  textColor: "#0f0f11",
+  mutedColor: "#6b6b7b",
+  accentColor: "#18181b",
+  buttonStyle: "rounded",
+  backgroundType: "solid",
+};
 
 export async function getPage(username: string): Promise<PageData | null> {
   try {
@@ -48,22 +69,18 @@ export async function getPage(username: string): Promise<PageData | null> {
   }
 }
 
-export async function createOrUpdatePage(
-  username: string,
-  data: Partial<PageData>
-): Promise<void> {
+export async function createOrUpdatePage(username: string, data: Partial<PageData>): Promise<void> {
   const ref = doc(db, "pages", username.toLowerCase());
-  await setDoc(
-    ref,
-    { ...data, username: username.toLowerCase(), updatedAt: serverTimestamp() },
-    { merge: true }
-  );
+  await setDoc(ref, { ...data, username: username.toLowerCase(), updatedAt: serverTimestamp() }, { merge: true });
 }
 
-export async function updateLinks(
-  username: string,
-  links: LinkItem[]
-): Promise<void> {
+export async function updateLinks(username: string, links: LinkItem[]): Promise<void> {
   const ref = doc(db, "pages", username.toLowerCase());
   await updateDoc(ref, { links, updatedAt: serverTimestamp() });
+}
+
+export async function uploadAvatar(username: string, file: File): Promise<string> {
+  const storageRef = ref(storage, `avatars/${username.toLowerCase()}`);
+  await uploadBytes(storageRef, file);
+  return getDownloadURL(storageRef);
 }

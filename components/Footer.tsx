@@ -4,38 +4,18 @@ const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Lynkz";
 
 export default function Footer() {
   return (
-    <footer
-      className="py-12 px-6 mt-10"
-      style={{ borderTop: "1px solid var(--border)" }}
-    >
-      <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <div
-            className="w-6 h-6 rounded-lg flex items-center justify-center"
-            style={{ background: "var(--accent)" }}
-          >
-            <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
-              <path
-                d="M2 7h10M7 2l5 5-5 5"
-                stroke="white"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
+    <footer style={{ borderTop: "1px solid var(--border)", padding: "24px", background: "#fff" }}>
+      <div style={{ maxWidth: 1000, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ width: 22, height: 22, background: "#18181b", borderRadius: 6, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <svg width="11" height="11" viewBox="0 0 14 14" fill="none">
+              <path d="M2 7h10M7 2l5 5-5 5" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
-          <span className="font-semibold text-sm" style={{ color: "var(--text-muted)" }}>
-            {APP_NAME}
-          </span>
+          <span style={{ fontWeight: 600, fontSize: 14, color: "#6b6b7b" }}>{APP_NAME}</span>
         </div>
-        <p className="text-xs" style={{ color: "var(--text-subtle)" }}>
-          Built with Next.js & Firebase · Open source
-        </p>
-        <Link
-          href="/dashboard"
-          className="text-xs font-medium"
-          style={{ color: "var(--accent-light)" }}
-        >
+        <p style={{ fontSize: 13, color: "#a0a0b0" }}>Built with Next.js & Firebase</p>
+        <Link href="/dashboard" style={{ fontSize: 13, fontWeight: 500, color: "#18181b", textDecoration: "none" }}>
           Create your page →
         </Link>
       </div>

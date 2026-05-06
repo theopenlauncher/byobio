@@ -32,11 +32,5 @@ export default async function UserPage({ params }: Props) {
   const { username } = await params;
   const page = await getPageAdmin(username);
 
-  // Strip non-serializable Firestore timestamp before passing to client
-  const serializable = page ? {
-    ...page,
-    updatedAt: null,
-  } : null;
-
-  return <PublicPageClient page={serializable} username={username} />;
+  return <PublicPageClient page={page} username={username} />;
 }
