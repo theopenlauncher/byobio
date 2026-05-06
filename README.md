@@ -11,7 +11,7 @@
 ### 1. Clone & Install
 
 ```bash
-git clone [<your-repo>](https://github.com/harshilarora250/lynkz)
+git clone <your-repo>
 cd lynkz
 npm install
 ```

@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { getPage } from "@/lib/firebase";
+import { getPageAdmin } from "@/lib/firebase-admin";
 import PublicPageClient from "./PublicPageClient";
 
 interface Props {
@@ -8,7 +8,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { username } = await params;
-  const page = await getPage(username);
+  const page = await getPageAdmin(username);
   const appName = process.env.NEXT_PUBLIC_APP_NAME || "Lynkz";
 
   if (!page) {
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function UserPage({ params }: Props) {
   const { username } = await params;
-  const page = await getPage(username);
+  const page = await getPageAdmin(username);
 
   return <PublicPageClient page={page} username={username} />;
 }
