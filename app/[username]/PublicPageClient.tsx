@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { PageData, DEFAULT_THEME } from "@/lib/firebase";
@@ -20,9 +20,14 @@ async function track(username: string, type: "view" | "click", extra?: object) {
 }
 
 export default function PublicPageClient({ page, username }: { page: PageData | null; username: string }) {
-  // Fire page view on mount
+  const tracked = useRef(false);
+
   useEffect(() => {
-    track(username, "view");
+    // Only track once per mount, not on re-renders
+    if (!tracked.current) {
+      tracked.current = true;
+      track(username, "view");
+    }
   }, [username]);
 
   if (!page) {
@@ -55,22 +60,32 @@ export default function PublicPageClient({ page, username }: { page: PageData | 
     <div style={{ minHeight: "100vh", background: bg, display: "flex", flexDirection: "column" }}>
       <main style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", padding: "60px 20px 40px", maxWidth: 480, margin: "0 auto", width: "100%" }}>
 
-        {/* Avatar */}
-        <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4 }} style={{ marginBottom: 16 }}>
+        {/* Avatar — animate once on mount only */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.92 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.35, ease: "easeOut" }}
+          style={{ marginBottom: 16 }}
+        >
           <div style={{ width: 88, height: 88, borderRadius: "50%", overflow: "hidden", border: `3px solid ${theme.cardColor}`, boxShadow: "0 4px 24px rgba(0,0,0,0.1)" }}>
             <img src={resolveAvatar(username, page.avatarUrl)} alt={page.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           </div>
         </motion.div>
 
         {/* Name & bio */}
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.05 }} style={{ textAlign: "center", marginBottom: 28 }}>
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, delay: 0.06, ease: "easeOut" }}
+          style={{ textAlign: "center", marginBottom: 28 }}
+        >
           <h1 style={{ fontSize: 22, fontWeight: 700, color: theme.textColor, letterSpacing: "-0.02em", marginBottom: 6 }}>{page.title}</h1>
           {page.bio && (
             <p style={{ fontSize: 14, color: theme.mutedColor, lineHeight: 1.6, maxWidth: 320, margin: "0 auto" }}>{page.bio}</p>
           )}
         </motion.div>
 
-        {/* Links */}
+        {/* Links — stagger on mount, no re-animation on re-render */}
         <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%" }}>
           {activeLinks.length === 0 ? (
             <p style={{ textAlign: "center", fontSize: 14, color: theme.mutedColor, padding: "24px 0" }}>No links yet.</p>
@@ -83,15 +98,24 @@ export default function PublicPageClient({ page, username }: { page: PageData | 
                   href={link.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.35, delay: 0.1 + i * 0.06 }}
-                  whileHover={{ y: -2, boxShadow: "0 8px 24px rgba(0,0,0,0.1)" }}
+                  // Only animate on initial mount (once), not on re-renders
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: 0.1 + i * 0.05, ease: "easeOut" }}
+                  // Hover is CSS-only via style — no JS re-render
+                  whileHover={{ y: -2 }}
                   onClick={() => track(username, "click", { linkId: link.id, linkTitle: link.title, linkUrl: link.url })}
                   style={{
-                    background: theme.cardColor, borderRadius: btnRadius,
-                    padding: "14px 20px", display: "flex", alignItems: "center",
-                    justifyContent: "space-between", textDecoration: "none",
-                    boxShadow: "0 1px 4px rgba(0,0,0,0.07)", border: "1px solid rgba(0,0,0,0.05)",
+                    background: theme.cardColor,
+                    borderRadius: btnRadius,
+                    padding: "14px 20px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    textDecoration: "none",
+                    boxShadow: "0 1px 4px rgba(0,0,0,0.07)",
+                    border: "1px solid rgba(0,0,0,0.05)",
+                    cursor: "pointer",
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
@@ -120,13 +144,18 @@ export default function PublicPageClient({ page, username }: { page: PageData | 
           )}
         </div>
 
-        {/* Share */}
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5, duration: 0.4 }} style={{ marginTop: 32 }}>
+        {/* Share button */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.4, duration: 0.3 }}
+          style={{ marginTop: 32 }}
+        >
           <button
             onClick={() => {
               const url = window.location.href;
               if (navigator.share) navigator.share({ title: page.title, url });
-              else { navigator.clipboard.writeText(url); }
+              else navigator.clipboard.writeText(url);
             }}
             style={{ background: "rgba(0,0,0,0.06)", border: "none", borderRadius: 999, padding: "8px 18px", fontSize: 13, fontWeight: 500, color: theme.mutedColor, cursor: "pointer", display: "flex", alignItems: "center", gap: 6, fontFamily: "inherit" }}
           >

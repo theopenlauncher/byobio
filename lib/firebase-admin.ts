@@ -22,10 +22,17 @@ export async function getPageAdmin(username: string): Promise<PageData | null> {
     const ref = db.collection("pages").doc(username.toLowerCase());
     const snap = await ref.get();
     if (!snap.exists) return null;
-    const data = snap.data() as PageData & { pinHash?: string };
+    const raw = snap.data() as Record<string, unknown>;
+
+    // Strip Firestore Timestamps and sensitive fields — prevents
+    // "Only plain objects can be passed to Client Components" errors
+    delete raw.pinHash;
+    delete raw.updatedAt;
+    delete raw.createdAt;
+    delete raw.email; // never expose recovery email to public page
+
+    const data = raw as unknown as PageData;
     if (!data.theme) data.theme = DEFAULT_THEME;
-    // Never expose pinHash to the client
-    delete (data as unknown as Record<string, unknown>).pinHash;
     return data;
   } catch (err) {
     console.error("getPageAdmin error:", err);

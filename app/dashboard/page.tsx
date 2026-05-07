@@ -558,8 +558,39 @@ function DashboardInner() {
   }
 
   // ── Main editor ───────────────────────────────────────────────────────────
+  const hasEmail = !!(pageData as unknown as { email?: string })?.email;
   return (
     <div style={{ minHeight: "100vh", background: "#f7f7f8" }}>
+      {/* Email warning banner */}
+      <AnimatePresence>
+        {!hasEmail && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            style={{ overflow: "hidden", position: "fixed", top: 56, left: 0, right: 0, zIndex: 49 }}
+          >
+            <div style={{ background: "#fffbeb", borderBottom: "1px solid #fde68a", padding: "8px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style={{ flexShrink: 0 }}>
+                  <path d="M7 1L13 12H1L7 1z" stroke="#d97706" strokeWidth="1.3" strokeLinejoin="round" />
+                  <path d="M7 5.5v3M7 10v.5" stroke="#d97706" strokeWidth="1.3" strokeLinecap="round" />
+                </svg>
+                <p style={{ fontSize: 13, color: "#92400e" }}>
+                  <strong>No recovery email set.</strong> If you forget your PIN, you won't be able to recover access.
+                </p>
+              </div>
+              <button
+                onClick={() => setActiveTab("profile")}
+                style={{ background: "#d97706", color: "white", border: "none", borderRadius: 7, padding: "5px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap", flexShrink: 0 }}
+              >
+                Add email →
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {/* Top bar */}
       <div style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 50, background: "rgba(255,255,255,0.95)", backdropFilter: "blur(12px)", borderBottom: "1px solid var(--border)", height: 56, display: "flex", alignItems: "center", padding: "0 20px", gap: 16 }}>
         <Link href="/" style={{ display: "flex", alignItems: "center", gap: 7, textDecoration: "none", flexShrink: 0 }}>
@@ -586,7 +617,7 @@ function DashboardInner() {
       </div>
 
       {/* Editor grid */}
-      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "72px 20px 40px", display: "grid", gridTemplateColumns: activeTab === "analytics" ? "1fr" : "1fr 340px", gap: 20, alignItems: "start" }}>
+      <div style={{ maxWidth: 1100, margin: "0 auto", padding: `${hasEmail ? "72px" : "108px"} 20px 40px`, display: "grid", gridTemplateColumns: activeTab === "analytics" ? "1fr" : "1fr 340px", gap: 20, alignItems: "start" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           {/* Tabs */}
           <div style={{ display: "flex", gap: 4, background: "#fff", border: "1.5px solid var(--border)", borderRadius: 12, padding: 4 }}>
