@@ -15,12 +15,16 @@ export const db = getFirestore(app);
 
 export type ButtonStyle = "rounded" | "pill" | "sharp";
 export type ThemeId = "light" | "dark" | "rose" | "sky" | "sage" | "violet" | "peach" | "slate";
+export type BgAnimation = "none" | "gradient" | "bubbles" | "mesh" | "wave";
 
 export interface LinkItem {
   id: string;
   title: string;
   url: string;
   active: boolean;
+  // Scheduling
+  scheduledStart?: string | null; // ISO date string or null
+  scheduledEnd?: string | null;
 }
 
 export interface PageTheme {
@@ -32,6 +36,7 @@ export interface PageTheme {
   accentColor: string;
   buttonStyle: ButtonStyle;
   backgroundType: "solid" | "gradient" | "mesh";
+  bgAnimation: BgAnimation;
 }
 
 export interface PageData {
@@ -39,8 +44,10 @@ export interface PageData {
   title: string;
   bio: string;
   avatarUrl?: string;
+  faviconUrl?: string;
   links: LinkItem[];
   theme: PageTheme;
+  hideBranding?: boolean;
   updatedAt?: unknown;
 }
 
@@ -53,6 +60,7 @@ export const DEFAULT_THEME: PageTheme = {
   accentColor: "#18181b",
   buttonStyle: "rounded",
   backgroundType: "solid",
+  bgAnimation: "none",
 };
 
 export async function getPage(username: string): Promise<PageData | null> {
@@ -75,4 +83,14 @@ export async function createOrUpdatePage(username: string, data: Partial<PageDat
 export async function updateLinks(username: string, links: LinkItem[]): Promise<void> {
   const ref = doc(db, "pages", username.toLowerCase());
   await updateDoc(ref, { links, updatedAt: serverTimestamp() });
+}
+
+// Check if a link should be visible based on its schedule
+export function isLinkScheduleActive(link: LinkItem): boolean {
+  if (!link.scheduledStart && !link.scheduledEnd) return link.active;
+  if (!link.active) return false;
+  const now = new Date();
+  if (link.scheduledStart && new Date(link.scheduledStart) > now) return false;
+  if (link.scheduledEnd && new Date(link.scheduledEnd) < now) return false;
+  return true;
 }

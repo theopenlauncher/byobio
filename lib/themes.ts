@@ -177,3 +177,12 @@ export function getThemeBg(theme: { backgroundType: string; bgColor: string; id:
   }
   return theme.bgColor;
 }
+
+// ── Background animations ──────────────────────────────────────────────────────
+export const BG_ANIMATIONS: { id: string; name: string; description: string }[] = [
+  { id: "none", name: "Static", description: "No animation" },
+  { id: "gradient", name: "Gradient", description: "Slowly shifting gradient" },
+  { id: "bubbles", name: "Bubbles", description: "Floating circles" },
+  { id: "mesh", name: "Mesh", description: "Animated mesh gradient" },
+  { id: "wave", name: "Wave", description: "Subtle wave pattern" },
+];

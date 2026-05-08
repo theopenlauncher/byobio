@@ -3,9 +3,11 @@
 import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { PageData, DEFAULT_THEME } from "@/lib/firebase";
+import Head from "next/head";
+import { PageData, DEFAULT_THEME, isLinkScheduleActive } from "@/lib/firebase";
 import { detectSocialPlatform, getThemeBg } from "@/lib/themes";
 import { resolveAvatar } from "@/lib/avatar";
+import AnimatedBackground from "@/components/AnimatedBackground";
 
 const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Lynkz";
 
@@ -23,12 +25,26 @@ export default function PublicPageClient({ page, username }: { page: PageData | 
   const tracked = useRef(false);
 
   useEffect(() => {
-    // Only track once per mount, not on re-renders
     if (!tracked.current) {
       tracked.current = true;
       track(username, "view");
     }
   }, [username]);
+
+  // Inject custom favicon if set
+  useEffect(() => {
+    if (page?.faviconUrl) {
+      const existing = document.querySelector("link[rel~='icon']") as HTMLLinkElement | null;
+      if (existing) {
+        existing.href = page.faviconUrl;
+      } else {
+        const link = document.createElement("link");
+        link.rel = "icon";
+        link.href = page.faviconUrl;
+        document.head.appendChild(link);
+      }
+    }
+  }, [page?.faviconUrl]);
 
   if (!page) {
     return (
@@ -52,45 +68,38 @@ export default function PublicPageClient({ page, username }: { page: PageData | 
   }
 
   const theme = page.theme || DEFAULT_THEME;
-  const activeLinks = page.links?.filter((l) => l.active) || [];
+  // Filter by active + schedule
+  const visibleLinks = page.links?.filter(isLinkScheduleActive) || [];
   const bg = getThemeBg(theme);
   const btnRadius = theme.buttonStyle === "pill" ? "999px" : theme.buttonStyle === "sharp" ? "6px" : "14px";
+  const bgAnimation = theme.bgAnimation || "none";
 
   return (
-    <div style={{ minHeight: "100vh", background: bg, display: "flex", flexDirection: "column" }}>
-      <main style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", padding: "60px 20px 40px", maxWidth: 480, margin: "0 auto", width: "100%" }}>
+    <div style={{ minHeight: "100vh", background: bg, display: "flex", flexDirection: "column", position: "relative" }}>
+      {/* Animated background layer */}
+      <AnimatedBackground animation={bgAnimation} bgColor={theme.bgColor} accentColor={theme.accentColor} />
 
-        {/* Avatar — animate once on mount only */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.92 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.35, ease: "easeOut" }}
-          style={{ marginBottom: 16 }}
-        >
+      <main style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", padding: "60px 20px 40px", maxWidth: 480, margin: "0 auto", width: "100%", position: "relative", zIndex: 1 }}>
+
+        {/* Avatar */}
+        <motion.div initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.35, ease: "easeOut" }} style={{ marginBottom: 16 }}>
           <div style={{ width: 88, height: 88, borderRadius: "50%", overflow: "hidden", border: `3px solid ${theme.cardColor}`, boxShadow: "0 4px 24px rgba(0,0,0,0.1)" }}>
             <img src={resolveAvatar(username, page.avatarUrl)} alt={page.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           </div>
         </motion.div>
 
         {/* Name & bio */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, delay: 0.06, ease: "easeOut" }}
-          style={{ textAlign: "center", marginBottom: 28 }}
-        >
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.06, ease: "easeOut" }} style={{ textAlign: "center", marginBottom: 28 }}>
           <h1 style={{ fontSize: 22, fontWeight: 700, color: theme.textColor, letterSpacing: "-0.02em", marginBottom: 6 }}>{page.title}</h1>
-          {page.bio && (
-            <p style={{ fontSize: 14, color: theme.mutedColor, lineHeight: 1.6, maxWidth: 320, margin: "0 auto" }}>{page.bio}</p>
-          )}
+          {page.bio && <p style={{ fontSize: 14, color: theme.mutedColor, lineHeight: 1.6, maxWidth: 320, margin: "0 auto" }}>{page.bio}</p>}
         </motion.div>
 
-        {/* Links — stagger on mount, no re-animation on re-render */}
+        {/* Links */}
         <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%" }}>
-          {activeLinks.length === 0 ? (
+          {visibleLinks.length === 0 ? (
             <p style={{ textAlign: "center", fontSize: 14, color: theme.mutedColor, padding: "24px 0" }}>No links yet.</p>
           ) : (
-            activeLinks.map((link, i) => {
+            visibleLinks.map((link, i) => {
               const social = detectSocialPlatform(link.url);
               return (
                 <motion.a
@@ -98,25 +107,12 @@ export default function PublicPageClient({ page, username }: { page: PageData | 
                   href={link.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  // Only animate on initial mount (once), not on re-renders
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.3, delay: 0.1 + i * 0.05, ease: "easeOut" }}
-                  // Hover is CSS-only via style — no JS re-render
                   whileHover={{ y: -2 }}
                   onClick={() => track(username, "click", { linkId: link.id, linkTitle: link.title, linkUrl: link.url })}
-                  style={{
-                    background: theme.cardColor,
-                    borderRadius: btnRadius,
-                    padding: "14px 20px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    textDecoration: "none",
-                    boxShadow: "0 1px 4px rgba(0,0,0,0.07)",
-                    border: "1px solid rgba(0,0,0,0.05)",
-                    cursor: "pointer",
-                  }}
+                  style={{ background: theme.cardColor, borderRadius: btnRadius, padding: "14px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", textDecoration: "none", boxShadow: "0 1px 4px rgba(0,0,0,0.07)", border: "1px solid rgba(0,0,0,0.05)", cursor: "pointer" }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
                     {social ? (
@@ -144,13 +140,8 @@ export default function PublicPageClient({ page, username }: { page: PageData | 
           )}
         </div>
 
-        {/* Share button */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.4, duration: 0.3 }}
-          style={{ marginTop: 32 }}
-        >
+        {/* Share */}
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4, duration: 0.3 }} style={{ marginTop: 32 }}>
           <button
             onClick={() => {
               const url = window.location.href;
@@ -170,16 +161,19 @@ export default function PublicPageClient({ page, username }: { page: PageData | 
         </motion.div>
       </main>
 
-      <footer style={{ padding: "20px", display: "flex", justifyContent: "center" }}>
-        <Link href="/" style={{ display: "flex", alignItems: "center", gap: 6, textDecoration: "none", opacity: 0.45 }}>
-          <div style={{ width: 16, height: 16, background: theme.textColor, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <svg width="8" height="8" viewBox="0 0 14 14" fill="none">
-              <path d="M2 7h10M7 2l5 5-5 5" stroke={theme.cardColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </div>
-          <span style={{ fontSize: 12, fontWeight: 500, color: theme.textColor }}>Made with {APP_NAME}</span>
-        </Link>
-      </footer>
+      {/* Branding — only show if not hidden */}
+      {!page.hideBranding && (
+        <footer style={{ padding: "20px", display: "flex", justifyContent: "center", position: "relative", zIndex: 1 }}>
+          <Link href="/" style={{ display: "flex", alignItems: "center", gap: 6, textDecoration: "none", opacity: 0.45 }}>
+            <div style={{ width: 16, height: 16, background: theme.textColor, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <svg width="8" height="8" viewBox="0 0 14 14" fill="none">
+                <path d="M2 7h10M7 2l5 5-5 5" stroke={theme.cardColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </div>
+            <span style={{ fontSize: 12, fontWeight: 500, color: theme.textColor }}>Made with {APP_NAME}</span>
+          </Link>
+        </footer>
+      )}
     </div>
   );
 }
