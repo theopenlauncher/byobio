@@ -1,10 +1,9 @@
 "use client";
 
-import { useState, useCallback, useRef, useMemo, useEffect, memo } from "react";
+import { useState, useCallback, useRef, useMemo, useEffect, memo, Suspense } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
 import {
   getPage, createOrUpdatePage,
   PageData, LinkItem, PageTheme, DEFAULT_THEME,
@@ -13,6 +12,8 @@ import { detectSocialPlatform, THEMES, BUTTON_STYLES, getThemeBg } from "@/lib/t
 import { resolveAvatar } from "@/lib/avatar";
 import { isValidPin } from "@/lib/auth";
 import AnalyticsDashboard from "@/components/AnalyticsDashboard";
+import { AuthCard, ErrBox, PinDots, PinInput, UsernameInput } from "@/components/AuthComponents";
+import { EmailConfirm } from "@/components/EmailConfirm";
 
 const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Lynkz";
 function generateId() { return Math.random().toString(36).slice(2, 10); }
@@ -31,27 +32,15 @@ function SectionCard({ title, children }: { title: string; children: React.React
     </div>
   );
 }
-function ErrorBox({ message }: { message: string }) {
-  return <div style={{ padding: "10px 14px", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 10, fontSize: 13, color: "#dc2626", lineHeight: 1.5 }}>{message}</div>;
-}
-function PinDots({ length, filled }: { length: number; filled: number }) {
-  return (
-    <div style={{ display: "flex", gap: 10, justifyContent: "center", margin: "8px 0" }}>
-      {Array.from({ length }).map((_, i) => (
-        <motion.div key={i} animate={{ scale: i < filled ? 1.1 : 1 }} transition={{ duration: 0.1 }}
-          style={{ width: 14, height: 14, borderRadius: "50%", background: i < filled ? "#18181b" : "transparent", border: "2px solid " + (i < filled ? "#18181b" : "#d1d5db"), transition: "background 0.15s" }} />
-      ))}
-    </div>
-  );
-}
 
-// ── Link Row (memoized) ───────────────────────────────────────────────────────
+// ── Link Row ──────────────────────────────────────────────────────────────────
 const LinkRow = memo(function LinkRow({ link, onUpdate, onDelete, onToggle }: {
   link: LinkItem; onUpdate: (l: LinkItem) => void; onDelete: () => void; onToggle: () => void;
 }) {
   const social = detectSocialPlatform(link.url);
   return (
-    <motion.div layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: 0.2 }}
+    <motion.div layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: 0.2 }}
       style={{ background: "#fff", border: "1.5px solid var(--border)", borderRadius: 12, padding: 14, opacity: link.active ? 1 : 0.55 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
         {social ? (
@@ -64,7 +53,7 @@ const LinkRow = memo(function LinkRow({ link, onUpdate, onDelete, onToggle }: {
           </div>
         )}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ fontSize: 13, fontWeight: 500, color: "#0f0f11", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{link.title || "Untitled link"}</p>
+          <p style={{ fontSize: 13, fontWeight: 500, color: "#0f0f11", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{link.title || "Untitled"}</p>
           {social && <p style={{ fontSize: 11, color: social.color, fontWeight: 500 }}>{social.name}</p>}
         </div>
         <button onClick={onToggle} className={`toggle ${link.active ? "on" : "off"}`}><span className="toggle-thumb" /></button>
@@ -112,7 +101,7 @@ const ThemePicker = memo(function ThemePicker({ theme, onChange }: { theme: Page
 });
 
 // ── Avatar Section ────────────────────────────────────────────────────────────
-function AvatarSection({ username, currentUrl, onChange }: { username: string; currentUrl?: string; onChange: (url: string) => void }) {
+const AvatarSection = memo(function AvatarSection({ username, currentUrl, onChange }: { username: string; currentUrl?: string; onChange: (url: string) => void }) {
   const displayUrl = resolveAvatar(username, currentUrl);
   const [inputVal, setInputVal] = useState(currentUrl || "");
   return (
@@ -123,8 +112,8 @@ function AvatarSection({ username, currentUrl, onChange }: { username: string; c
         </div>
         <div>
           <p style={{ fontSize: 13, fontWeight: 500, color: "#0f0f11", marginBottom: 3 }}>{currentUrl ? "Custom photo" : "Auto-generated avatar"}</p>
-          <p style={{ fontSize: 12, color: "#a0a0b0", lineHeight: 1.5 }}>{currentUrl ? "Using your custom image URL" : "Based on your username via DiceBear"}</p>
-          {currentUrl && <button onClick={() => { setInputVal(""); onChange(""); }} style={{ fontSize: 12, color: "#dc2626", background: "none", border: "none", cursor: "pointer", padding: 0, marginTop: 4, fontFamily: "inherit" }}>Remove → use auto avatar</button>}
+          <p style={{ fontSize: 12, color: "#a0a0b0", lineHeight: 1.5 }}>{currentUrl ? "Using your custom URL" : "Based on your username · DiceBear"}</p>
+          {currentUrl && <button onClick={() => { setInputVal(""); onChange(""); }} style={{ fontSize: 12, color: "#dc2626", background: "none", border: "none", cursor: "pointer", padding: 0, marginTop: 4, fontFamily: "inherit" }}>Remove</button>}
         </div>
       </div>
       <div>
@@ -133,13 +122,12 @@ function AvatarSection({ username, currentUrl, onChange }: { username: string; c
           <input className="input-field" value={inputVal} onChange={(e) => setInputVal(e.target.value)} placeholder="https://example.com/photo.jpg" style={{ fontSize: 13 }} />
           <button className="btn btn-secondary" onClick={() => onChange(inputVal.trim())} style={{ flexShrink: 0, fontSize: 13 }}>Apply</button>
         </div>
-        <p style={{ fontSize: 12, color: "#a0a0b0", marginTop: 6 }}>Paste a direct image link from Twitter, GitHub, LinkedIn, Imgur, etc.</p>
       </div>
     </div>
   );
-}
+});
 
-// ── Live Preview (memoized, only re-renders when preview data changes) ────────
+// ── Live Preview ──────────────────────────────────────────────────────────────
 const LivePreview = memo(function LivePreview({ pageData, username }: { pageData: PageData | null; username: string }) {
   const theme = pageData?.theme || DEFAULT_THEME;
   const activeLinks = useMemo(() => pageData?.links?.filter((l) => l.active) || [], [pageData?.links]);
@@ -200,44 +188,44 @@ function MagicLinkHandler({ onSuccess }: { onSuccess: (username: string) => void
   const params = useSearchParams();
   const magic = params.get("magic");
   const u = params.get("u");
-  const [status, setStatus] = useState<"verifying" | "success" | "error">("verifying");
+  const [status, setStatus] = useState<"verifying" | "error">("verifying");
   const [error, setError] = useState("");
+  const ran = useRef(false);
 
   useEffect(() => {
+    if (ran.current) return;
+    ran.current = true;
     if (!magic || !u) { setStatus("error"); setError("Invalid magic link."); return; }
     fetch("/api/auth/magic-verify", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token: magic, username: u }),
     }).then(r => r.json()).then(data => {
-      if (data.success) { setStatus("success"); onSuccess(u); }
-      else { setStatus("error"); setError(data.error || "Invalid link."); }
+      if (data.success) onSuccess(u);
+      else { setStatus("error"); setError(data.error || "Invalid or expired link."); }
     }).catch(() => { setStatus("error"); setError("Connection error."); });
   }, [magic, u, onSuccess]);
 
-  if (status === "verifying") return (
-    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f7f7f8" }}>
-      <p style={{ fontSize: 15, color: "#6b6b7b" }}>Verifying your magic link…</p>
+  return (
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#f7f7f8", gap: 16, padding: 24 }}>
+      {status === "verifying"
+        ? <p style={{ fontSize: 15, color: "#6b6b7b" }}>Verifying your magic link…</p>
+        : <>
+            <div style={{ padding: "12px 16px", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 10, fontSize: 14, color: "#dc2626" }}>{error}</div>
+            <Link href="/dashboard" style={{ fontSize: 13, color: "#6b6b7b" }}>← Back to dashboard</Link>
+          </>
+      }
     </div>
   );
-  if (status === "error") return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#f7f7f8", gap: 12 }}>
-      <ErrorBox message={error} />
-      <Link href="/dashboard" style={{ fontSize: 13, color: "#6b6b7b" }}>← Go to dashboard</Link>
-    </div>
-  );
-  return null;
 }
 
-// ── Auth types ────────────────────────────────────────────────────────────────
 type AuthStep = "username" | "new-pin" | "returning-pin" | "forgot";
 
 // ── Main Dashboard ────────────────────────────────────────────────────────────
 function DashboardInner() {
   const params = useSearchParams();
-  const hasMagic = params.get("magic") && params.get("u");
+  const hasMagic = !!(params.get("magic") && params.get("u"));
 
-  // Auth state
   const [step, setStep] = useState<AuthStep>("username");
   const [usernameInput, setUsernameInput] = useState(params.get("u") || "");
   const [pinInput, setPinInput] = useState("");
@@ -248,7 +236,6 @@ function DashboardInner() {
   const [magicSent, setMagicSent] = useState(false);
   const [isClaiming, setIsClaiming] = useState(false);
 
-  // Editor state
   const [activeUsername, setActiveUsername] = useState("");
   const [pageData, setPageData] = useState<PageData | null>(null);
   const [saving, setSaving] = useState(false);
@@ -275,46 +262,34 @@ function DashboardInner() {
     setActiveUsername(un);
   }, []);
 
-  // If magic link in URL, show verifier
+  // Magic link flow
   if (hasMagic && !activeUsername) {
     return <MagicLinkHandler onSuccess={enterDashboard} />;
   }
 
-  // ── Step 1: Username check ────────────────────────────────────────────────
+  // ── Auth handlers (stable refs, no inline arrow fns) ──────────────────────
   const handleUsernameSubmit = async () => {
     const un = usernameInput.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
     if (!un) return;
     setAuthLoading(true); setAuthError("");
     try {
-      const existing = await getPage(un);
-      if (existing) {
-        // Check if page has no PIN (legacy page) - allow claiming
-        const res = await fetch("/api/auth/verify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ username: un, pin: "CHECK_EXISTS" }),
-        });
-        const data = await res.json();
-        if (data.noPin) {
-          setIsClaiming(true);
-          setStep("new-pin");
-        } else {
-          setIsClaiming(false);
-          setStep("returning-pin");
-        }
-      } else {
-        setIsClaiming(false);
-        setStep("new-pin");
-      }
+      const res = await fetch("/api/auth/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: un, pin: "CHECK_EXISTS" }),
+      });
+      const data = await res.json();
       setUsernameInput(un);
+      if (data.noPin) { setIsClaiming(true); setStep("new-pin"); }
+      else if (data.exists || res.status === 401) { setIsClaiming(false); setStep("returning-pin"); }
+      else { setIsClaiming(false); setStep("new-pin"); }
     } catch { setAuthError("Connection error. Try again."); }
     finally { setAuthLoading(false); }
   };
 
-  // ── Step 2a: Set PIN ──────────────────────────────────────────────────────
   const handleSetPin = async () => {
     if (!isValidPin(pinInput)) { setAuthError("PIN must be 4–6 digits."); return; }
-    if (pinInput !== confirmPin) { setAuthError("PINs don't match."); return; }
+    if (pinInput !== confirmPin) { setAuthError("PINs don't match. Try again."); return; }
     setAuthLoading(true); setAuthError("");
     try {
       const res = await fetch("/api/auth/setup", {
@@ -329,7 +304,6 @@ function DashboardInner() {
     finally { setAuthLoading(false); }
   };
 
-  // ── Step 2b: Verify PIN ───────────────────────────────────────────────────
   const handleVerifyPin = async () => {
     if (!pinInput) return;
     setAuthLoading(true); setAuthError("");
@@ -347,7 +321,6 @@ function DashboardInner() {
     finally { setAuthLoading(false); }
   };
 
-  // ── Forgot PIN: send magic link ───────────────────────────────────────────
   const handleForgotPin = async () => {
     setAuthLoading(true); setAuthError("");
     try {
@@ -419,89 +392,67 @@ function DashboardInner() {
     { id: "analytics" as const, label: "Analytics" },
   ];
 
-  // ── Auth card wrapper ─────────────────────────────────────────────────────
-  const AuthCard = ({ children }: { children: React.ReactNode }) => (
-    <div style={{ minHeight: "100vh", background: "#f7f7f8", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} style={{ width: "100%", maxWidth: 400 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 32 }}>
-          <div style={{ width: 32, height: 32, background: "#18181b", borderRadius: 9, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <svg width="16" height="16" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M7 2l5 5-5 5" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          </div>
-          <span style={{ fontWeight: 700, fontSize: 18, color: "#0f0f11" }}>{APP_NAME}</span>
-        </div>
-        <div style={{ background: "#fff", border: "1.5px solid var(--border)", borderRadius: 20, padding: 32, boxShadow: "0 4px 24px rgba(0,0,0,0.06)" }}>
-          {children}
-        </div>
-      </motion.div>
-    </div>
-  );
-
-  // ── Render auth screens ───────────────────────────────────────────────────
+  // ── Auth screens ──────────────────────────────────────────────────────────
   if (!activeUsername) {
-    // Username step
     if (step === "username") return (
       <AuthCard>
         <h1 style={{ fontSize: 22, fontWeight: 700, color: "#0f0f11", marginBottom: 6, letterSpacing: "-0.02em" }}>Welcome to {APP_NAME}</h1>
-        <p style={{ fontSize: 14, color: "#6b6b7b", marginBottom: 28, lineHeight: 1.5 }}>Enter your username to create or access your link page.</p>
+        <p style={{ fontSize: 14, color: "#6b6b7b", marginBottom: 24, lineHeight: 1.5 }}>Enter a username to create your page or access an existing one.</p>
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <div style={{ position: "relative" }}>
-            <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 14, color: "#a0a0b0", pointerEvents: "none" }}>lynkz.app/</span>
-            <input className="input-field" value={usernameInput} onChange={(e) => setUsernameInput(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ""))} onKeyDown={(e) => e.key === "Enter" && handleUsernameSubmit()} placeholder="yourname" style={{ paddingLeft: 92, fontSize: 15 }} autoFocus />
-          </div>
-          {authError && <ErrorBox message={authError} />}
-          <button onClick={handleUsernameSubmit} disabled={authLoading || !usernameInput.trim()} className="btn btn-primary" style={{ width: "100%", padding: "12px", fontSize: 15, borderRadius: 12, opacity: authLoading || !usernameInput.trim() ? 0.5 : 1 }}>
+          <UsernameInput value={usernameInput} onChange={setUsernameInput} onSubmit={handleUsernameSubmit} />
+          {authError && <ErrBox message={authError} />}
+          <button onClick={handleUsernameSubmit} disabled={authLoading || !usernameInput.trim()} className="btn btn-primary"
+            style={{ width: "100%", padding: "12px", fontSize: 15, borderRadius: 12, opacity: authLoading || !usernameInput.trim() ? 0.5 : 1 }}>
             {authLoading ? "Checking…" : "Continue →"}
           </button>
         </div>
-        <p style={{ fontSize: 12, color: "#a0a0b0", marginTop: 16, textAlign: "center" }}>New users set a PIN · Returning users verify theirs</p>
+        <p style={{ fontSize: 12, color: "#a0a0b0", marginTop: 14, textAlign: "center" }}>New users set a PIN · Returning users verify theirs</p>
       </AuthCard>
     );
 
-    // New PIN step
     if (step === "new-pin") return (
       <AuthCard>
-        <button onClick={() => { setStep("username"); setAuthError(""); setPinInput(""); setConfirmPin(""); }} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 13, color: "#6b6b7b", marginBottom: 20, padding: 0, fontFamily: "inherit" }}>← Back</button>
+        <button onClick={() => { setStep("username"); setAuthError(""); setPinInput(""); setConfirmPin(""); }}
+          style={{ background: "none", border: "none", cursor: "pointer", fontSize: 13, color: "#6b6b7b", marginBottom: 20, padding: 0, fontFamily: "inherit" }}>← Back</button>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
           <div style={{ width: 36, height: 36, borderRadius: 10, background: "#f0fdf4", border: "1px solid #bbf7d0", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 1a5 5 0 00-5 5v2H3a1 1 0 00-1 1v7a1 1 0 001 1h12a1 1 0 001-1V9a1 1 0 00-1-1h-1V6a5 5 0 00-5-5zm3 7H6V6a3 3 0 116 0v2z" fill="#16a34a" /></svg>
           </div>
           <div>
-            <h1 style={{ fontSize: 18, fontWeight: 700, color: "#0f0f11", letterSpacing: "-0.02em" }}>{isClaiming ? "Claim your page" : "Create your PIN"}</h1>
-            <p style={{ fontSize: 12, color: "#6b6b7b" }}>@{usernameInput} · {isClaiming ? "Existing page, no PIN set" : "New page"}</p>
+            <h1 style={{ fontSize: 18, fontWeight: 700, color: "#0f0f11", letterSpacing: "-0.02em" }}>{isClaiming ? "Claim your page" : "Set your PIN"}</h1>
+            <p style={{ fontSize: 12, color: "#6b6b7b" }}>@{usernameInput} · {isClaiming ? "Existing page" : "New page"}</p>
           </div>
         </div>
         {isClaiming && (
           <div style={{ marginBottom: 16, padding: "10px 14px", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 10, fontSize: 13, color: "#92400e" }}>
-            This page was created before PINs were added. Set a PIN to claim it.
+            This page was created before PINs were added. Set a PIN to secure it.
           </div>
         )}
-        <p style={{ fontSize: 14, color: "#6b6b7b", marginBottom: 24, lineHeight: 1.5 }}>Set a 4–6 digit PIN. You&apos;ll need it every time you want to edit.</p>
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div>
-            <Label>Choose a PIN</Label>
-            <PinDots length={6} filled={pinInput.length} />
-            <input className="input-field" type="password" inputMode="numeric" value={pinInput} onChange={(e) => setPinInput(e.target.value.replace(/\D/g, "").slice(0, 6))} onKeyDown={(e) => e.key === "Enter" && handleSetPin()} placeholder="4–6 digits" style={{ textAlign: "center", fontSize: 20, letterSpacing: 8 }} autoFocus />
+            <Label>Choose a PIN (4–6 digits)</Label>
+            <PinInput value={pinInput} onChange={setPinInput} onSubmit={handleSetPin} autoFocus placeholder="Choose a PIN" />
           </div>
           <div>
             <Label>Confirm PIN</Label>
-            <PinDots length={6} filled={confirmPin.length} />
-            <input className="input-field" type="password" inputMode="numeric" value={confirmPin} onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, "").slice(0, 6))} onKeyDown={(e) => e.key === "Enter" && handleSetPin()} placeholder="Re-enter PIN" style={{ textAlign: "center", fontSize: 20, letterSpacing: 8 }} />
+            <PinInput value={confirmPin} onChange={setConfirmPin} onSubmit={handleSetPin} placeholder="Re-enter PIN" />
           </div>
-          {authError && <ErrorBox message={authError} />}
-          <button onClick={handleSetPin} disabled={authLoading || !pinInput || !confirmPin} className="btn btn-primary" style={{ width: "100%", padding: "12px", fontSize: 15, borderRadius: 12, opacity: authLoading || !pinInput || !confirmPin ? 0.5 : 1 }}>
-            {authLoading ? (isClaiming ? "Claiming page…" : "Creating page…") : (isClaiming ? "Claim page →" : "Create page →")}
+          {authError && <ErrBox message={authError} />}
+          <button onClick={handleSetPin} disabled={authLoading || !pinInput || !confirmPin} className="btn btn-primary"
+            style={{ width: "100%", padding: "12px", fontSize: 15, borderRadius: 12, opacity: authLoading || !pinInput || !confirmPin ? 0.5 : 1 }}>
+            {authLoading ? "Creating…" : isClaiming ? "Claim page →" : "Create page →"}
           </button>
         </div>
         <div style={{ marginTop: 16, padding: "10px 14px", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 10, fontSize: 12, color: "#92400e" }}>
-          ⚠️ No PIN recovery without a recovery email set. Write it down.
+          ⚠️ No PIN recovery without a recovery email. Write it down somewhere safe.
         </div>
       </AuthCard>
     );
 
-    // Returning PIN step
     if (step === "returning-pin") return (
       <AuthCard>
-        <button onClick={() => { setStep("username"); setAuthError(""); setPinInput(""); setLocked(false); }} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 13, color: "#6b6b7b", marginBottom: 20, padding: 0, fontFamily: "inherit" }}>← Back</button>
+        <button onClick={() => { setStep("username"); setAuthError(""); setPinInput(""); setLocked(false); }}
+          style={{ background: "none", border: "none", cursor: "pointer", fontSize: 13, color: "#6b6b7b", marginBottom: 20, padding: 0, fontFamily: "inherit" }}>← Back</button>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
           <div style={{ width: 36, height: 36, borderRadius: 10, background: "#f5f3ff", border: "1px solid #ddd6fe", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 1a5 5 0 00-5 5v2H3a1 1 0 00-1 1v7a1 1 0 001 1h12a1 1 0 001-1V9a1 1 0 00-1-1h-1V6a5 5 0 00-5-5zm3 7H6V6a3 3 0 116 0v2z" fill="#7c3aed" /></svg>
@@ -511,47 +462,47 @@ function DashboardInner() {
             <p style={{ fontSize: 12, color: "#6b6b7b" }}>@{usernameInput}</p>
           </div>
         </div>
-        <p style={{ fontSize: 14, color: "#6b6b7b", marginBottom: 24, lineHeight: 1.5 }}>3 wrong attempts locks you out for 24 hours.</p>
+        <p style={{ fontSize: 14, color: "#6b6b7b", marginBottom: 20, lineHeight: 1.5 }}>3 wrong attempts locks you out for 24 hours.</p>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <div>
-            <PinDots length={6} filled={pinInput.length} />
-            <input className="input-field" type="password" inputMode="numeric" value={pinInput} onChange={(e) => setPinInput(e.target.value.replace(/\D/g, "").slice(0, 6))} onKeyDown={(e) => e.key === "Enter" && handleVerifyPin()} placeholder="Your PIN" style={{ textAlign: "center", fontSize: 20, letterSpacing: 8 }} disabled={locked} autoFocus />
-          </div>
-          {authError && <ErrorBox message={authError} />}
+          <PinInput value={pinInput} onChange={setPinInput} onSubmit={handleVerifyPin} disabled={locked} autoFocus placeholder="Your PIN" />
+          {authError && <ErrBox message={authError} />}
           {!locked && (
-            <button onClick={handleVerifyPin} disabled={authLoading || !pinInput} className="btn btn-primary" style={{ width: "100%", padding: "12px", fontSize: 15, borderRadius: 12, opacity: authLoading || !pinInput ? 0.5 : 1 }}>
+            <button onClick={handleVerifyPin} disabled={authLoading || !pinInput} className="btn btn-primary"
+              style={{ width: "100%", padding: "12px", fontSize: 15, borderRadius: 12, opacity: authLoading || !pinInput ? 0.5 : 1 }}>
               {authLoading ? "Verifying…" : "Access dashboard →"}
             </button>
           )}
-          <button onClick={() => { setStep("forgot"); setAuthError(""); }} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 13, color: "#6b6b7b", fontFamily: "inherit", textDecoration: "underline" }}>
+          <button onClick={() => { setStep("forgot"); setAuthError(""); }}
+            style={{ background: "none", border: "none", cursor: "pointer", fontSize: 13, color: "#6b6b7b", fontFamily: "inherit", textDecoration: "underline", padding: 0 }}>
             Forgot PIN?
           </button>
         </div>
       </AuthCard>
     );
 
-    // Forgot PIN step
     if (step === "forgot") return (
       <AuthCard>
-        <button onClick={() => { setStep("returning-pin"); setAuthError(""); setMagicSent(false); }} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 13, color: "#6b6b7b", marginBottom: 20, padding: 0, fontFamily: "inherit" }}>← Back</button>
+        <button onClick={() => { setStep("returning-pin"); setAuthError(""); setMagicSent(false); }}
+          style={{ background: "none", border: "none", cursor: "pointer", fontSize: 13, color: "#6b6b7b", marginBottom: 20, padding: 0, fontFamily: "inherit" }}>← Back</button>
         <h1 style={{ fontSize: 18, fontWeight: 700, color: "#0f0f11", marginBottom: 6, letterSpacing: "-0.02em" }}>Forgot PIN</h1>
         <p style={{ fontSize: 14, color: "#6b6b7b", marginBottom: 24, lineHeight: 1.5 }}>
-          We&apos;ll send a magic link to the recovery email on your account for <strong>@{usernameInput}</strong>.
+          We&apos;ll send a magic link to the recovery email on <strong>@{usernameInput}</strong>&apos;s account.
         </p>
         {magicSent ? (
           <div style={{ padding: "14px 16px", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 10, fontSize: 14, color: "#166534", lineHeight: 1.6 }}>
-            ✅ Magic link sent! Check your email. The link expires in 15 minutes.
+            ✅ Magic link sent! Check your inbox. The link expires in 15 minutes.
           </div>
         ) : (
-          <>
-            {authError && <ErrorBox message={authError} />}
-            <button onClick={handleForgotPin} disabled={authLoading} className="btn btn-primary" style={{ width: "100%", padding: "12px", fontSize: 15, borderRadius: 12, opacity: authLoading ? 0.5 : 1, marginTop: authError ? 12 : 0 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {authError && <ErrBox message={authError} />}
+            <button onClick={handleForgotPin} disabled={authLoading} className="btn btn-primary"
+              style={{ width: "100%", padding: "12px", fontSize: 15, borderRadius: 12, opacity: authLoading ? 0.5 : 1 }}>
               {authLoading ? "Sending…" : "Send magic link →"}
             </button>
-            <p style={{ fontSize: 12, color: "#a0a0b0", marginTop: 12, textAlign: "center", lineHeight: 1.5 }}>
-              No recovery email set? You&apos;ll need to contact support or create a new page.
+            <p style={{ fontSize: 12, color: "#a0a0b0", textAlign: "center", lineHeight: 1.5 }}>
+              No recovery email set? You&apos;ll need to create a new page.
             </p>
-          </>
+          </div>
         )}
       </AuthCard>
     );
@@ -559,6 +510,7 @@ function DashboardInner() {
 
   // ── Main editor ───────────────────────────────────────────────────────────
   const hasEmail = !!(pageData as unknown as { email?: string })?.email;
+
   return (
     <div style={{ minHeight: "100vh", background: "#f7f7f8" }}>
       {/* Email warning banner */}
@@ -577,20 +529,19 @@ function DashboardInner() {
                   <path d="M7 1L13 12H1L7 1z" stroke="#d97706" strokeWidth="1.3" strokeLinejoin="round" />
                   <path d="M7 5.5v3M7 10v.5" stroke="#d97706" strokeWidth="1.3" strokeLinecap="round" />
                 </svg>
-                <p style={{ fontSize: 13, color: "#92400e" }}>
-                  <strong>No recovery email set.</strong> If you forget your PIN, you won't be able to recover access.
+                <p style={{ fontSize: 13, color: "#92400e", margin: 0 }}>
+                  <strong>No recovery email set.</strong> If you forget your PIN, you won&apos;t be able to recover access.
                 </p>
               </div>
-              <button
-                onClick={() => setActiveTab("profile")}
-                style={{ background: "#d97706", color: "white", border: "none", borderRadius: 7, padding: "5px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap", flexShrink: 0 }}
-              >
+              <button onClick={() => setActiveTab("profile")}
+                style={{ background: "#d97706", color: "white", border: "none", borderRadius: 7, padding: "5px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap", flexShrink: 0 }}>
                 Add email →
               </button>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
+
       {/* Top bar */}
       <div style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 50, background: "rgba(255,255,255,0.95)", backdropFilter: "blur(12px)", borderBottom: "1px solid var(--border)", height: 56, display: "flex", alignItems: "center", padding: "0 20px", gap: 16 }}>
         <Link href="/" style={{ display: "flex", alignItems: "center", gap: 7, textDecoration: "none", flexShrink: 0 }}>
@@ -602,7 +553,8 @@ function DashboardInner() {
         <div style={{ width: 1, height: 20, background: "var(--border)" }} />
         <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 6 }}>
           <span style={{ fontSize: 13, color: "#6b6b7b" }}>@{activeUsername}</span>
-          <button onClick={() => { setActiveUsername(""); setPageData(null); setStep("username"); setPinInput(""); setAuthError(""); setUsernameInput(""); }} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 11, color: "#a0a0b0", padding: "2px 6px", fontFamily: "inherit" }}>(switch)</button>
+          <button onClick={() => { setActiveUsername(""); setPageData(null); setStep("username"); setPinInput(""); setAuthError(""); setUsernameInput(""); }}
+            style={{ background: "none", border: "none", cursor: "pointer", fontSize: 11, color: "#a0a0b0", padding: "2px 6px", fontFamily: "inherit" }}>(switch)</button>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <AnimatePresence>
@@ -622,7 +574,8 @@ function DashboardInner() {
           {/* Tabs */}
           <div style={{ display: "flex", gap: 4, background: "#fff", border: "1.5px solid var(--border)", borderRadius: 12, padding: 4 }}>
             {tabs.map((t) => (
-              <button key={t.id} onClick={() => setActiveTab(t.id)} style={{ flex: 1, padding: "7px 0", borderRadius: 8, border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 500, background: activeTab === t.id ? "#18181b" : "transparent", color: activeTab === t.id ? "white" : "#6b6b7b", transition: "all 0.15s" }}>
+              <button key={t.id} onClick={() => setActiveTab(t.id)}
+                style={{ flex: 1, padding: "7px 0", borderRadius: 8, border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 500, background: activeTab === t.id ? "#18181b" : "transparent", color: activeTab === t.id ? "white" : "#6b6b7b", transition: "all 0.15s" }}>
                 {t.label}
               </button>
             ))}
@@ -634,7 +587,7 @@ function DashboardInner() {
               <SectionCard title="Add a link">
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   <input className="input-field" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addLink()} placeholder="Title — e.g. My YouTube Channel" />
-                  <input className="input-field" type="url" value={newUrl} onChange={(e) => setNewUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addLink()} placeholder="URL — https://youtube.com/..." />
+                  <input className="input-field" type="url" value={newUrl} onChange={(e) => setNewUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addLink()} placeholder="URL — https://..." />
                   {newUrl && detectSocialPlatform(newUrl) && (() => {
                     const s = detectSocialPlatform(newUrl)!;
                     return <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 10px", background: s.color + "10", borderRadius: 8, fontSize: 12, color: s.color, fontWeight: 500 }}>
@@ -648,7 +601,7 @@ function DashboardInner() {
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   <AnimatePresence>
                     {(!pageData?.links || pageData.links.length === 0)
-                      ? <p style={{ fontSize: 13, color: "#a0a0b0", textAlign: "center", padding: "24px 0" }}>No links yet. Add your first one above.</p>
+                      ? <p style={{ fontSize: 13, color: "#a0a0b0", textAlign: "center", padding: "24px 0" }}>No links yet.</p>
                       : pageData.links.map((link) => (
                           <LinkRow key={link.id} link={link} onUpdate={(l) => updateLink(link.id, l)} onDelete={() => deleteLink(link.id)} onToggle={() => toggleLink(link.id)} />
                         ))
@@ -667,12 +620,14 @@ function DashboardInner() {
                   <AvatarSection username={activeUsername} currentUrl={pageData?.avatarUrl} onChange={(url) => update({ avatarUrl: url })} />
                   <hr className="divider" />
                   <div><Label>Display name</Label><input className="input-field" value={pageData?.title || ""} onChange={(e) => update({ title: e.target.value })} placeholder="Your Name" /></div>
-                  <div><Label>Bio</Label><textarea className="input-field" value={pageData?.bio || ""} onChange={(e) => update({ bio: e.target.value })} placeholder="A short bio about you…" rows={3} style={{ resize: "vertical", fontFamily: "inherit" }} /></div>
+                  <div><Label>Bio</Label><textarea className="input-field" value={pageData?.bio || ""} onChange={(e) => update({ bio: e.target.value })} placeholder="A short bio…" rows={3} style={{ resize: "vertical", fontFamily: "inherit" }} /></div>
                   <hr className="divider" />
                   <div>
-                    <Label>Recovery email (for magic link login)</Label>
-                    <input className="input-field" type="email" value={(pageData as PageData & { email?: string })?.email || ""} onChange={(e) => update({ email: e.target.value } as Partial<PageData>)} placeholder="you@example.com" />
-                    <p style={{ fontSize: 12, color: "#a0a0b0", marginTop: 6 }}>Used only for PIN recovery. Never shared.</p>
+                    <Label>PIN recovery email</Label>
+                    <EmailConfirm
+                      currentEmail={(pageData as unknown as { email?: string })?.email}
+                      onSave={(email) => update({ email } as Partial<PageData>)}
+                    />
                   </div>
                   <hr className="divider" />
                   <div>
@@ -706,7 +661,7 @@ function DashboardInner() {
           )}
         </div>
 
-        {/* Preview col - hidden on analytics tab */}
+        {/* Preview */}
         {activeTab !== "analytics" && (
           <div>
             <p style={{ fontSize: 12, fontWeight: 600, color: "#a0a0b0", marginBottom: 10, letterSpacing: "0.05em", textTransform: "uppercase" }}>Live preview</p>
@@ -720,7 +675,11 @@ function DashboardInner() {
 
 export default function DashboardPage() {
   return (
-    <Suspense fallback={<div style={{ minHeight: "100vh", background: "#f7f7f8", display: "flex", alignItems: "center", justifyContent: "center" }}><p style={{ color: "#a0a0b0", fontSize: 14 }}>Loading…</p></div>}>
+    <Suspense fallback={
+      <div style={{ minHeight: "100vh", background: "#f7f7f8", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <p style={{ color: "#a0a0b0", fontSize: 14 }}>Loading…</p>
+      </div>
+    }>
       <DashboardInner />
     </Suspense>
   );
