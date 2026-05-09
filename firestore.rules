@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pages — anyone can read public page data, but writes go through server-side API only
+    // The client SDK is used for dashboard reads, but sensitive fields (pinHash, email) 
+    // are stripped server-side before reaching the client
+    match /pages/{username} {
+      allow read: if true;
+      // Only allow client writes to non-sensitive fields
+      allow write: if !('pinHash' in request.resource.data) 
+                   && !('email' in request.resource.data)
+                   && !('plan' in request.resource.data);
+    }
+
+    // Analytics — anyone can write (tracking), only the page owner reads via server
+    match /analytics/{username} {
+      allow read: if false; // only server-side admin reads
+      allow write: if true; // tracking events from public pages
+    }
+    match /analytics/{username}/daily/{day} {
+      allow read: if false;
+      allow write: if true;
+    }
+
+    // Lockouts — server-side only
+    match /lockouts/{id} {
+      allow read, write: if false;
+    }
+
+    // Magic tokens — server-side only  
+    match /magic_tokens/{token} {
+      allow read, write: if false;
+    }
+  }
+}

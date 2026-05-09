@@ -39,10 +39,14 @@ html {
 
 body { background: var(--bg); min-height: 100vh; }
 
+/* Mobile base */
+@media (max-width: 640px) {
+  html { font-size: 14px; }
+}
+
 ::-webkit-scrollbar { width: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-
 ::selection { background: rgba(0,0,0,0.08); }
 
 .input-field {
@@ -64,20 +68,10 @@ body { background: var(--bg); min-height: 100vh; }
 .input-field::placeholder { color: var(--text-subtle); }
 
 .btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  border-radius: var(--radius);
-  cursor: pointer;
-  transition: all 0.15s ease;
-  border: none;
-  white-space: nowrap;
-  text-decoration: none;
-  line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 6px; font-family: inherit; font-size: 14px; font-weight: 500;
+  border-radius: var(--radius); cursor: pointer; transition: all 0.15s ease;
+  border: none; white-space: nowrap; text-decoration: none; line-height: 1;
 }
 .btn-primary { background: var(--accent); color: var(--accent-fg); padding: 10px 18px; }
 .btn-primary:hover { background: var(--accent-hover); transform: translateY(-0.5px); box-shadow: var(--shadow); }
@@ -89,34 +83,19 @@ body { background: var(--bg); min-height: 100vh; }
 .btn-danger:hover { background: #fee2e2; }
 
 .card {
-  background: var(--surface);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
 }
 
 .divider { border: none; border-top: 1.5px solid var(--border); margin: 0; }
 
 .toggle {
-  position: relative;
-  width: 36px;
-  height: 20px;
-  border-radius: 10px;
-  border: none;
-  cursor: pointer;
-  transition: background 0.2s;
-  flex-shrink: 0;
-  padding: 0;
+  position: relative; width: 36px; height: 20px; border-radius: 10px;
+  border: none; cursor: pointer; transition: background 0.2s; flex-shrink: 0; padding: 0;
 }
 .toggle-thumb {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: white;
-  transition: transform 0.2s;
+  position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
+  border-radius: 50%; background: white; transition: transform 0.2s;
   box-shadow: 0 1px 3px rgba(0,0,0,0.2);
 }
 .toggle.on { background: #18181b; }
@@ -124,17 +103,19 @@ body { background: var(--bg); min-height: 100vh; }
 .toggle.on .toggle-thumb { transform: translateX(16px); }
 
 .public-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 20px;
-  text-decoration: none;
-  transition: all 0.15s ease;
-  cursor: pointer;
-  width: 100%;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  border: none;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 20px; text-decoration: none; transition: all 0.15s ease;
+  cursor: pointer; width: 100%; font-family: inherit; font-size: 14px; font-weight: 500; border: none;
 }
 .public-link:hover { transform: translateY(-1px); filter: brightness(0.97); }
+
+/* Mobile dashboard grid fix */
+@media (max-width: 1024px) {
+  .dashboard-grid { grid-template-columns: 1fr !important; }
+  .preview-col { display: none !important; }
+}
+
+@media (max-width: 640px) {
+  .dashboard-grid { padding: 64px 12px 32px !important; }
+  .topbar-actions .copy-btn { display: none; }
+}

@@ -15,13 +15,23 @@ import AnalyticsDashboard from "@/components/AnalyticsDashboard";
 import { AuthCard, ErrBox, PinInput, UsernameInput } from "@/components/AuthComponents";
 import { EmailConfirm } from "@/components/EmailConfirm";
 import { SortableLinkList } from "@/components/SortableLinkList";
+import OnboardingSuccess from "@/components/OnboardingSuccess";
 
 const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Lynkz";
 function generateId() { return Math.random().toString(36).slice(2, 10); }
 
+// Validate URL and auto-add https://
+function normalizeUrl(url: string): { url: string; warning: string | null } {
+  if (!url) return { url, warning: null };
+  if (url.startsWith("http://") || url.startsWith("https://")) return { url, warning: null };
+  if (url.includes(".")) return { url: `https://${url}`, warning: `Added https:// automatically` };
+  return { url, warning: "This doesn't look like a valid URL" };
+}
+
 function Label({ children }: { children: React.ReactNode }) {
   return <p style={{ fontSize: 12, fontWeight: 600, color: "#6b6b7b", marginBottom: 6 }}>{children}</p>;
 }
+
 function SectionCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div style={{ background: "#fff", border: "1.5px solid var(--border)", borderRadius: 16, overflow: "hidden" }}>
@@ -33,7 +43,7 @@ function SectionCard({ title, children }: { title: string; children: React.React
   );
 }
 
-// ── Theme Picker with animation options ───────────────────────────────────────
+// ── Theme Picker ──────────────────────────────────────────────────────────────
 const ThemePicker = memo(function ThemePicker({ theme, onChange }: { theme: PageTheme; onChange: (t: PageTheme) => void }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
@@ -113,15 +123,12 @@ const FaviconSection = memo(function FaviconSection({ currentUrl, onChange }: { 
           {currentUrl ? (
             <img src={currentUrl} alt="favicon" style={{ width: 28, height: 28, objectFit: "contain" }} onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
           ) : (
-            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-              <rect x="2" y="2" width="14" height="14" rx="3" stroke="#a0a0b0" strokeWidth="1.4" />
-              <path d="M6 9h6M9 6v6" stroke="#a0a0b0" strokeWidth="1.4" strokeLinecap="round" />
-            </svg>
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="2" y="2" width="14" height="14" rx="3" stroke="#a0a0b0" strokeWidth="1.4" /><path d="M6 9h6M9 6v6" stroke="#a0a0b0" strokeWidth="1.4" strokeLinecap="round" /></svg>
           )}
         </div>
         <div>
           <p style={{ fontSize: 13, fontWeight: 500, color: "#0f0f11", marginBottom: 2 }}>{currentUrl ? "Custom favicon set" : "No custom favicon"}</p>
-          <p style={{ fontSize: 12, color: "#a0a0b0" }}>Shown in browser tab · Use a square PNG or ICO</p>
+          <p style={{ fontSize: 12, color: "#a0a0b0" }}>Shown in browser tab · Square PNG or ICO recommended</p>
           {currentUrl && <button onClick={() => { setInputVal(""); onChange(""); }} style={{ fontSize: 12, color: "#dc2626", background: "none", border: "none", cursor: "pointer", padding: 0, marginTop: 2, fontFamily: "inherit" }}>Remove</button>}
         </div>
       </div>
@@ -133,7 +140,7 @@ const FaviconSection = memo(function FaviconSection({ currentUrl, onChange }: { 
   );
 });
 
-// ── Live Preview ──────────────────────────────────────────────────────────────
+// ── Live Preview (desktop only) ───────────────────────────────────────────────
 const LivePreview = memo(function LivePreview({ pageData, username }: { pageData: PageData | null; username: string }) {
   const theme = pageData?.theme || DEFAULT_THEME;
   const activeLinks = useMemo(() => pageData?.links?.filter((l) => l.active) || [], [pageData?.links]);
@@ -146,26 +153,24 @@ const LivePreview = memo(function LivePreview({ pageData, username }: { pageData
     <div style={{ position: "sticky", top: 72 }}>
       <div style={{ background: "#f4f4f5", border: "1.5px solid var(--border)", borderRadius: 14, overflow: "hidden", boxShadow: "0 4px 16px rgba(0,0,0,0.07)" }}>
         <div style={{ padding: "10px 14px", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", gap: 8 }}>
-          <div style={{ display: "flex", gap: 5 }}>
-            {["#ff5f57","#febc2e","#28c840"].map(c => <div key={c} style={{ width: 10, height: 10, borderRadius: "50%", background: c }} />)}
-          </div>
-          <div style={{ flex: 1, background: "white", border: "1px solid var(--border)", borderRadius: 6, padding: "3px 10px", fontSize: 11, color: "#a0a0b0", textAlign: "center" }}>
+          <div style={{ display: "flex", gap: 5 }}>{["#ff5f57","#febc2e","#28c840"].map(c => <div key={c} style={{ width: 10, height: 10, borderRadius: "50%", background: c }} />)}</div>
+          <div style={{ flex: 1, background: "white", border: "1px solid var(--border)", borderRadius: 6, padding: "3px 10px", fontSize: 11, color: "#a0a0b0", textAlign: "center", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             lynkz.app/{username || "yourname"}
           </div>
         </div>
         <div style={{ background: bg, minHeight: 420, padding: "32px 20px 24px", display: "flex", flexDirection: "column", alignItems: "center" }}>
           {theme.bgAnimation && theme.bgAnimation !== "none" && (
-            <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
-              <p style={{ fontSize: 11, color: theme.mutedColor, opacity: 0.6 }}>✦ {theme.bgAnimation} animation active</p>
+            <div style={{ position: "absolute", top: 8, right: 8, fontSize: 10, background: "rgba(0,0,0,0.06)", borderRadius: 5, padding: "2px 7px", color: theme.mutedColor }}>
+              ✦ {theme.bgAnimation}
             </div>
           )}
-          <div style={{ width: 72, height: 72, borderRadius: "50%", marginBottom: 12, overflow: "hidden", border: "3px solid " + (theme.cardColor + "80"), boxShadow: "0 4px 16px rgba(0,0,0,0.1)", flexShrink: 0, position: "relative", zIndex: 1 }}>
+          <div style={{ width: 72, height: 72, borderRadius: "50%", marginBottom: 12, overflow: "hidden", border: "3px solid " + (theme.cardColor + "80"), boxShadow: "0 4px 16px rgba(0,0,0,0.1)", flexShrink: 0 }}>
             <img src={resolveAvatar(username, pageData?.avatarUrl)} alt="avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           </div>
-          <p style={{ fontWeight: 700, fontSize: 15, color: theme.textColor, marginBottom: 4, textAlign: "center", position: "relative", zIndex: 1 }}>{title}</p>
-          {bio && <p style={{ fontSize: 12, color: theme.mutedColor, marginBottom: 16, textAlign: "center", maxWidth: 200, lineHeight: 1.5, position: "relative", zIndex: 1 }}>{bio}</p>}
+          <p style={{ fontWeight: 700, fontSize: 15, color: theme.textColor, marginBottom: 4, textAlign: "center" }}>{title}</p>
+          {bio && <p style={{ fontSize: 12, color: theme.mutedColor, marginBottom: 16, textAlign: "center", maxWidth: 200, lineHeight: 1.5 }}>{bio}</p>}
           {!bio && <div style={{ marginBottom: 12 }} />}
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%", position: "relative", zIndex: 1 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%" }}>
             {activeLinks.length === 0
               ? <p style={{ fontSize: 12, color: theme.mutedColor, textAlign: "center", padding: "12px 0" }}>No active links yet</p>
               : activeLinks.map((link) => {
@@ -182,7 +187,7 @@ const LivePreview = memo(function LivePreview({ pageData, username }: { pageData
                 })
             }
           </div>
-          {!(pageData?.hideBranding) && <p style={{ fontSize: 10, color: theme.mutedColor + "99", marginTop: 20, position: "relative", zIndex: 1 }}>Made with {APP_NAME}</p>}
+          {!(pageData?.hideBranding) && <p style={{ fontSize: 10, color: theme.mutedColor + "99", marginTop: 20 }}>Made with {APP_NAME}</p>}
         </div>
       </div>
       {username && <a href={`/${username}`} target="_blank" rel="noopener noreferrer" style={{ display: "block", textAlign: "center", marginTop: 12, fontSize: 13, color: "#6b6b7b", textDecoration: "none", fontWeight: 500 }}>Open live page ↗</a>}
@@ -208,14 +213,13 @@ function MagicLinkHandler({ onSuccess }: { onSuccess: (username: string) => void
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#f7f7f8", gap: 16, padding: 24 }}>
       {status === "verifying"
         ? <p style={{ fontSize: 15, color: "#6b6b7b" }}>Verifying your magic link…</p>
-        : <><div style={{ padding: "12px 16px", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 10, fontSize: 14, color: "#dc2626" }}>{error}</div><Link href="/dashboard" style={{ fontSize: 13, color: "#6b6b7b" }}>← Back</Link></>}
+        : <><div style={{ padding: "12px 16px", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 10, fontSize: 14, color: "#dc2626", maxWidth: 360, textAlign: "center" }}>{error}</div><Link href="/dashboard" style={{ fontSize: 13, color: "#6b6b7b" }}>← Back to dashboard</Link></>}
     </div>
   );
 }
 
 type AuthStep = "username" | "new-pin" | "returning-pin" | "forgot";
 
-// ── Main Dashboard ────────────────────────────────────────────────────────────
 function DashboardInner() {
   const params = useSearchParams();
   const hasMagic = !!(params.get("magic") && params.get("u"));
@@ -229,37 +233,51 @@ function DashboardInner() {
   const [locked, setLocked] = useState(false);
   const [magicSent, setMagicSent] = useState(false);
   const [isClaiming, setIsClaiming] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
 
   const [activeUsername, setActiveUsername] = useState("");
   const [pageData, setPageData] = useState<PageData | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [newTitle, setNewTitle] = useState("");
   const [newUrl, setNewUrl] = useState("");
+  const [urlWarning, setUrlWarning] = useState("");
   const [activeTab, setActiveTab] = useState<"links" | "profile" | "design" | "analytics">("links");
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const scheduleAutoSave = useCallback((data: PageData) => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    setSaved(false);
+    setSaved(false); setSaveError("");
     saveTimer.current = setTimeout(async () => {
       setSaving(true);
-      try { await createOrUpdatePage(data.username, data); setSaved(true); setTimeout(() => setSaved(false), 2000); }
-      catch { /* silent */ } finally { setSaving(false); }
+      try {
+        await createOrUpdatePage(data.username, data);
+        setSaved(true); setTimeout(() => setSaved(false), 2000);
+      } catch (e) {
+        setSaveError("Save failed — check your connection");
+        console.error(e);
+      } finally { setSaving(false); }
     }, 800);
   }, []);
 
-  const enterDashboard = useCallback(async (un: string) => {
+  const enterDashboard = useCallback(async (un: string, isNew = false) => {
     const page = await getPage(un);
     setPageData(page || { username: un, title: un, bio: "", links: [], theme: DEFAULT_THEME });
     setActiveUsername(un);
+    if (isNew) setShowOnboarding(true);
   }, []);
 
-  if (hasMagic && !activeUsername) return <MagicLinkHandler onSuccess={enterDashboard} />;
+  if (hasMagic && !activeUsername) return <MagicLinkHandler onSuccess={(u) => enterDashboard(u, false)} />;
+
+  // Show onboarding after new page creation
+  if (showOnboarding && activeUsername) {
+    return <OnboardingSuccess username={activeUsername} onContinue={() => setShowOnboarding(false)} />;
+  }
 
   const handleUsernameSubmit = async () => {
     const un = usernameInput.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
-    if (!un) return;
+    if (!un || un.length < 2) return;
     setAuthLoading(true); setAuthError("");
     try {
       const res = await fetch("/api/auth/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: un, pin: "CHECK_EXISTS" }) });
@@ -268,7 +286,7 @@ function DashboardInner() {
       if (data.noPin) { setIsClaiming(true); setStep("new-pin"); }
       else if (data.exists || res.status === 401) { setIsClaiming(false); setStep("returning-pin"); }
       else { setIsClaiming(false); setStep("new-pin"); }
-    } catch { setAuthError("Connection error."); } finally { setAuthLoading(false); }
+    } catch { setAuthError("Connection error. Try again."); } finally { setAuthLoading(false); }
   };
 
   const handleSetPin = async () => {
@@ -279,7 +297,7 @@ function DashboardInner() {
       const res = await fetch("/api/auth/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: usernameInput, pin: pinInput, claim: isClaiming }) });
       const data = await res.json();
       if (!res.ok) { setAuthError(data.error || "Setup failed."); return; }
-      await enterDashboard(usernameInput);
+      await enterDashboard(usernameInput, !isClaiming);
     } catch { setAuthError("Connection error."); } finally { setAuthLoading(false); }
   };
 
@@ -291,7 +309,7 @@ function DashboardInner() {
       const data = await res.json();
       if (res.status === 429) { setLocked(true); setAuthError(data.error); return; }
       if (!res.ok) { setAuthError(data.error || "Incorrect PIN."); setPinInput(""); return; }
-      await enterDashboard(usernameInput);
+      await enterDashboard(usernameInput, false);
     } catch { setAuthError("Connection error."); } finally { setAuthLoading(false); }
   };
 
@@ -327,9 +345,10 @@ function DashboardInner() {
 
   const addLink = useCallback(() => {
     if (!newTitle.trim()) return;
-    const link: LinkItem = { id: generateId(), title: newTitle.trim(), url: newUrl.trim(), active: true };
+    const { url: normalizedUrl } = normalizeUrl(newUrl.trim());
+    const link: LinkItem = { id: generateId(), title: newTitle.trim(), url: normalizedUrl, active: true };
     setPageData(prev => { if (!prev) return prev; const updated = { ...prev, links: [...prev.links, link] }; scheduleAutoSave(updated); return updated; });
-    setNewTitle(""); setNewUrl("");
+    setNewTitle(""); setNewUrl(""); setUrlWarning("");
   }, [newTitle, newUrl, scheduleAutoSave]);
 
   const tabs = [
@@ -345,11 +364,11 @@ function DashboardInner() {
       <AuthCard>
         <h1 style={{ fontSize: 22, fontWeight: 700, color: "#0f0f11", marginBottom: 6, letterSpacing: "-0.02em" }}>Welcome to {APP_NAME}</h1>
         <p style={{ fontSize: 14, color: "#6b6b7b", marginBottom: 24, lineHeight: 1.5 }}>Enter a username to create your page or access an existing one.</p>
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <UsernameInput value={usernameInput} onChange={setUsernameInput} onSubmit={handleUsernameSubmit} />
           {authError && <ErrBox message={authError} />}
-          <button onClick={handleUsernameSubmit} disabled={authLoading || !usernameInput.trim()} className="btn btn-primary"
-            style={{ width: "100%", padding: "12px", fontSize: 15, borderRadius: 12, opacity: authLoading || !usernameInput.trim() ? 0.5 : 1 }}>
+          <button onClick={handleUsernameSubmit} disabled={authLoading || usernameInput.trim().length < 2} className="btn btn-primary"
+            style={{ width: "100%", padding: "12px", fontSize: 15, borderRadius: 12, opacity: authLoading || usernameInput.trim().length < 2 ? 0.5 : 1 }}>
             {authLoading ? "Checking…" : "Continue →"}
           </button>
         </div>
@@ -369,7 +388,7 @@ function DashboardInner() {
             <p style={{ fontSize: 12, color: "#6b6b7b" }}>@{usernameInput} · {isClaiming ? "Existing page" : "New page"}</p>
           </div>
         </div>
-        {isClaiming && <div style={{ marginBottom: 16, padding: "10px 14px", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 10, fontSize: 13, color: "#92400e" }}>This page existed before PINs. Set a PIN to secure it.</div>}
+        {isClaiming && <div style={{ marginBottom: 16, padding: "10px 14px", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 10, fontSize: 13, color: "#92400e" }}>This page existed before PINs were added. Set a PIN to secure it.</div>}
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div><Label>Choose a PIN (4–6 digits)</Label><PinInput value={pinInput} onChange={setPinInput} onSubmit={handleSetPin} autoFocus placeholder="Choose a PIN" /></div>
           <div><Label>Confirm PIN</Label><PinInput value={confirmPin} onChange={setConfirmPin} onSubmit={handleSetPin} placeholder="Re-enter PIN" /></div>
@@ -379,7 +398,7 @@ function DashboardInner() {
             {authLoading ? "Creating…" : isClaiming ? "Claim page →" : "Create page →"}
           </button>
         </div>
-        <div style={{ marginTop: 16, padding: "10px 14px", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 10, fontSize: 12, color: "#92400e" }}>⚠️ No PIN recovery without a recovery email. Write it down.</div>
+        <div style={{ marginTop: 16, padding: "10px 14px", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 10, fontSize: 12, color: "#92400e" }}>⚠️ No PIN recovery without a recovery email. Write it down somewhere safe.</div>
       </AuthCard>
     );
 
@@ -432,47 +451,54 @@ function DashboardInner() {
       <AnimatePresence>
         {!hasEmail && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25 }} style={{ overflow: "hidden", position: "fixed", top: 56, left: 0, right: 0, zIndex: 49 }}>
-            <div style={{ background: "#fffbeb", borderBottom: "1px solid #fde68a", padding: "8px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style={{ flexShrink: 0 }}><path d="M7 1L13 12H1L7 1z" stroke="#d97706" strokeWidth="1.3" strokeLinejoin="round" /><path d="M7 5.5v3M7 10v.5" stroke="#d97706" strokeWidth="1.3" strokeLinecap="round" /></svg>
-                <p style={{ fontSize: 13, color: "#92400e", margin: 0 }}><strong>No recovery email set.</strong> If you forget your PIN, you won&apos;t be able to recover access.</p>
-              </div>
-              <button onClick={() => setActiveTab("profile")} style={{ background: "#d97706", color: "white", border: "none", borderRadius: 7, padding: "5px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap", flexShrink: 0 }}>Add email →</button>
+            <div style={{ background: "#fffbeb", borderBottom: "1px solid #fde68a", padding: "8px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+              <p style={{ fontSize: 12, color: "#92400e", margin: 0 }}><strong>No recovery email.</strong> Add one in Profile to enable PIN recovery.</p>
+              <button onClick={() => setActiveTab("profile")} style={{ background: "#d97706", color: "white", border: "none", borderRadius: 7, padding: "4px 10px", fontSize: 11, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap", flexShrink: 0 }}>Add →</button>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
+      {/* Save error banner */}
+      <AnimatePresence>
+        {saveError && (
+          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} style={{ position: "fixed", top: hasEmail ? 56 : 92, left: 0, right: 0, zIndex: 48, background: "#fef2f2", borderBottom: "1px solid #fecaca", padding: "8px 16px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <p style={{ fontSize: 12, color: "#dc2626" }}>⚠️ {saveError}</p>
+            <button onClick={() => setSaveError("")} style={{ background: "none", border: "none", color: "#dc2626", cursor: "pointer", fontSize: 16 }}>×</button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Top bar */}
-      <div style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 50, background: "rgba(255,255,255,0.95)", backdropFilter: "blur(12px)", borderBottom: "1px solid var(--border)", height: 56, display: "flex", alignItems: "center", padding: "0 20px", gap: 16 }}>
+      <div style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 50, background: "rgba(255,255,255,0.95)", backdropFilter: "blur(12px)", borderBottom: "1px solid var(--border)", height: 56, display: "flex", alignItems: "center", padding: "0 16px", gap: 12 }}>
         <Link href="/" style={{ display: "flex", alignItems: "center", gap: 7, textDecoration: "none", flexShrink: 0 }}>
           <div style={{ width: 26, height: 26, background: "#18181b", borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M7 2l5 5-5 5" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </div>
           <span style={{ fontWeight: 700, fontSize: 14, color: "#0f0f11" }}>{APP_NAME}</span>
         </Link>
-        <div style={{ width: 1, height: 20, background: "var(--border)" }} />
-        <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 6 }}>
-          <span style={{ fontSize: 13, color: "#6b6b7b" }}>@{activeUsername}</span>
-          <button onClick={() => { setActiveUsername(""); setPageData(null); setStep("username"); setPinInput(""); setAuthError(""); setUsernameInput(""); }} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 11, color: "#a0a0b0", padding: "2px 6px", fontFamily: "inherit" }}>(switch)</button>
+        <div style={{ width: 1, height: 20, background: "var(--border)", flexShrink: 0 }} />
+        <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+          <span style={{ fontSize: 13, color: "#6b6b7b", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>@{activeUsername}</span>
+          <button onClick={() => { setActiveUsername(""); setPageData(null); setStep("username"); setPinInput(""); setAuthError(""); setUsernameInput(""); }} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 11, color: "#a0a0b0", padding: "2px 6px", fontFamily: "inherit", flexShrink: 0 }}>(switch)</button>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div className="topbar-actions" style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
           <AnimatePresence>
             {saving && <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ fontSize: 12, color: "#a0a0b0" }}>Saving…</motion.span>}
             {saved && <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ fontSize: 12, color: "#16a34a", display: "flex", alignItems: "center", gap: 4 }}><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>Saved</motion.span>}
           </AnimatePresence>
-          <button onClick={() => navigator.clipboard.writeText(`${window.location.origin}/${activeUsername}`)} className="btn btn-secondary" style={{ fontSize: 12, padding: "6px 12px" }}>Copy link</button>
-          <a href={`/${activeUsername}`} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ fontSize: 12, padding: "6px 14px" }}>View page ↗</a>
+          <button onClick={() => navigator.clipboard.writeText(`${window.location.origin}/${activeUsername}`)} className="btn btn-secondary copy-btn" style={{ fontSize: 12, padding: "6px 10px" }}>Copy link</button>
+          <a href={`/${activeUsername}`} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ fontSize: 12, padding: "6px 12px" }}>View ↗</a>
         </div>
       </div>
 
-      {/* Editor grid */}
-      <div style={{ maxWidth: 1100, margin: "0 auto", padding: `${hasEmail ? "72px" : "108px"} 20px 40px`, display: "grid", gridTemplateColumns: activeTab === "analytics" ? "1fr" : "1fr 340px", gap: 20, alignItems: "start" }}>
+      {/* Editor — responsive grid */}
+      <div className="dashboard-grid" style={{ maxWidth: 1100, margin: "0 auto", padding: `${hasEmail ? "72px" : "108px"} 16px 40px`, display: "grid", gridTemplateColumns: "1fr 340px", gap: 20, alignItems: "start" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          {/* Tabs */}
-          <div style={{ display: "flex", gap: 4, background: "#fff", border: "1.5px solid var(--border)", borderRadius: 12, padding: 4 }}>
+          {/* Tabs — scrollable on mobile */}
+          <div style={{ display: "flex", gap: 4, background: "#fff", border: "1.5px solid var(--border)", borderRadius: 12, padding: 4, overflowX: "auto" }}>
             {tabs.map((t) => (
-              <button key={t.id} onClick={() => setActiveTab(t.id)} style={{ flex: 1, padding: "7px 0", borderRadius: 8, border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 500, background: activeTab === t.id ? "#18181b" : "transparent", color: activeTab === t.id ? "white" : "#6b6b7b", transition: "all 0.15s" }}>
+              <button key={t.id} onClick={() => setActiveTab(t.id)} style={{ flex: 1, minWidth: 70, padding: "7px 8px", borderRadius: 8, border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 500, background: activeTab === t.id ? "#18181b" : "transparent", color: activeTab === t.id ? "white" : "#6b6b7b", transition: "all 0.15s", whiteSpace: "nowrap" }}>
                 {t.label}
               </button>
             ))}
@@ -484,7 +510,12 @@ function DashboardInner() {
               <SectionCard title="Add a link">
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   <input className="input-field" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addLink()} placeholder="Title — e.g. My YouTube Channel" />
-                  <input className="input-field" type="url" value={newUrl} onChange={(e) => setNewUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addLink()} placeholder="URL — https://..." />
+                  <div>
+                    <input className="input-field" type="url" value={newUrl}
+                      onChange={(e) => { setNewUrl(e.target.value); const { warning } = normalizeUrl(e.target.value); setUrlWarning(warning || ""); }}
+                      onKeyDown={(e) => e.key === "Enter" && addLink()} placeholder="https://..." />
+                    {urlWarning && <p style={{ fontSize: 12, color: "#d97706", marginTop: 4 }}>⚠️ {urlWarning}</p>}
+                  </div>
                   {newUrl && detectSocialPlatform(newUrl) && (() => {
                     const s = detectSocialPlatform(newUrl)!;
                     return <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 10px", background: s.color + "10", borderRadius: 8, fontSize: 12, color: s.color, fontWeight: 500 }}>
@@ -496,23 +527,14 @@ function DashboardInner() {
               </SectionCard>
 
               <SectionCard title={`Your links (${pageData?.links?.length || 0}) — drag to reorder`}>
-                <SortableLinkList
-                  links={pageData?.links || []}
-                  onReorder={reorderLinks}
-                  onUpdate={updateLink}
-                  onDelete={deleteLink}
-                  onToggle={toggleLink}
-                />
+                <SortableLinkList links={pageData?.links || []} onReorder={reorderLinks} onUpdate={updateLink} onDelete={deleteLink} onToggle={toggleLink} />
               </SectionCard>
 
-              {/* Export */}
               <SectionCard title="Export links">
-                <p style={{ fontSize: 13, color: "#6b6b7b", marginBottom: 12 }}>Download your links in different formats.</p>
+                <p style={{ fontSize: 13, color: "#6b6b7b", marginBottom: 12 }}>Download your links as JSON, CSV, or a standalone HTML page.</p>
                 <div style={{ display: "flex", gap: 8 }}>
                   {["json", "csv", "html"].map(fmt => (
-                    <a key={fmt} href={`/api/export?username=${activeUsername}&format=${fmt}`} download className="btn btn-secondary" style={{ fontSize: 13, flex: 1, textAlign: "center" }}>
-                      .{fmt.toUpperCase()}
-                    </a>
+                    <a key={fmt} href={`/api/export?username=${activeUsername}&format=${fmt}`} download className="btn btn-secondary" style={{ fontSize: 13, flex: 1, textAlign: "center" }}>.{fmt.toUpperCase()}</a>
                   ))}
                 </div>
               </SectionCard>
@@ -529,15 +551,9 @@ function DashboardInner() {
                   <div><Label>Display name</Label><input className="input-field" value={pageData?.title || ""} onChange={(e) => update({ title: e.target.value })} placeholder="Your Name" /></div>
                   <div><Label>Bio</Label><textarea className="input-field" value={pageData?.bio || ""} onChange={(e) => update({ bio: e.target.value })} placeholder="A short bio…" rows={3} style={{ resize: "vertical", fontFamily: "inherit" }} /></div>
                   <hr className="divider" />
-                  <div>
-                    <Label>PIN recovery email</Label>
-                    <EmailConfirm currentEmail={pd?.email} onSave={(email) => update({ email } as Partial<PageData>)} />
-                  </div>
+                  <div><Label>PIN recovery email</Label><EmailConfirm currentEmail={pd?.email} onSave={(email) => update({ email } as Partial<PageData>)} /></div>
                   <hr className="divider" />
-                  <div>
-                    <Label>Page favicon</Label>
-                    <FaviconSection currentUrl={pd?.faviconUrl} onChange={(url) => update({ faviconUrl: url } as Partial<PageData>)} />
-                  </div>
+                  <div><Label>Page favicon</Label><FaviconSection currentUrl={pd?.faviconUrl} onChange={(url) => update({ faviconUrl: url } as Partial<PageData>)} /></div>
                   <hr className="divider" />
                   <div>
                     <Label>Branding</Label>
@@ -553,7 +569,7 @@ function DashboardInner() {
                   <div>
                     <Label>Your page URL</Label>
                     <div style={{ display: "flex", gap: 8 }}>
-                      <div style={{ flex: 1, background: "#f7f7f8", border: "1.5px solid var(--border)", borderRadius: 12, padding: "10px 14px", fontSize: 14, color: "#6b6b7b" }}>
+                      <div style={{ flex: 1, background: "#f7f7f8", border: "1.5px solid var(--border)", borderRadius: 12, padding: "10px 14px", fontSize: 14, color: "#6b6b7b", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         lynkz.app/<strong style={{ color: "#0f0f11" }}>{activeUsername}</strong>
                       </div>
                       <button className="btn btn-secondary" onClick={() => navigator.clipboard.writeText(`${window.location.origin}/${activeUsername}`)} style={{ flexShrink: 0 }}>Copy</button>
@@ -581,9 +597,9 @@ function DashboardInner() {
           )}
         </div>
 
-        {/* Preview */}
+        {/* Preview col — hidden on mobile via CSS class */}
         {activeTab !== "analytics" && (
-          <div>
+          <div className="preview-col">
             <p style={{ fontSize: 12, fontWeight: 600, color: "#a0a0b0", marginBottom: 10, letterSpacing: "0.05em", textTransform: "uppercase" }}>Live preview</p>
             <LivePreview pageData={pageData} username={activeUsername} />
           </div>

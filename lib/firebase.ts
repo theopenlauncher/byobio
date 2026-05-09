@@ -22,8 +22,7 @@ export interface LinkItem {
   title: string;
   url: string;
   active: boolean;
-  // Scheduling
-  scheduledStart?: string | null; // ISO date string or null
+  scheduledStart?: string | null;
   scheduledEnd?: string | null;
 }
 
@@ -85,7 +84,6 @@ export async function updateLinks(username: string, links: LinkItem[]): Promise<
   await updateDoc(ref, { links, updatedAt: serverTimestamp() });
 }
 
-// Check if a link should be visible based on its schedule
 export function isLinkScheduleActive(link: LinkItem): boolean {
   if (!link.scheduledStart && !link.scheduledEnd) return link.active;
   if (!link.active) return false;
