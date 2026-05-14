@@ -1,5 +1,5 @@
 import { initializeApp, getApps } from "firebase/app";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, collection, serverTimestamp } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -16,11 +16,14 @@ export const db = getFirestore(app);
 export type ButtonStyle = "rounded" | "pill" | "sharp";
 export type ThemeId = "light" | "dark" | "rose" | "sky" | "sage" | "violet" | "peach" | "slate";
 export type BgAnimation = "none" | "gradient" | "bubbles" | "mesh" | "wave";
+export type LinkType = "url" | "email" | "phone" | "whatsapp" | "divider";
 
 export interface LinkItem {
   id: string;
+  type?: LinkType;
   title: string;
   url: string;
+  icon?: string; // emoji
   active: boolean;
   scheduledStart?: string | null;
   scheduledEnd?: string | null;
@@ -47,6 +50,8 @@ export interface PageData {
   links: LinkItem[];
   theme: PageTheme;
   hideBranding?: boolean;
+  verified?: boolean;
+  totalViews?: number;
   updatedAt?: unknown;
 }
 
@@ -61,6 +66,28 @@ export const DEFAULT_THEME: PageTheme = {
   backgroundType: "solid",
   bgAnimation: "none",
 };
+
+// Reserved usernames that cannot be claimed
+export const RESERVED_USERNAMES = new Set([
+  "admin", "api", "dashboard", "docs", "help", "support", "www",
+  "login", "signup", "register", "account", "settings", "billing",
+  "terms", "privacy", "about", "contact", "home", "index", "null",
+  "undefined", "root", "superadmin", "moderator", "staff", "team",
+  "lynkz", "official", "verified", "featured",
+]);
+
+export function getLinkUrl(link: LinkItem): string {
+  if (!link.url) return "#";
+  switch (link.type) {
+    case "email": return link.url.startsWith("mailto:") ? link.url : `mailto:${link.url}`;
+    case "phone": return link.url.startsWith("tel:") ? link.url : `tel:${link.url.replace(/\s/g, "")}`;
+    case "whatsapp": {
+      const num = link.url.replace(/\D/g, "");
+      return `https://wa.me/${num}`;
+    }
+    default: return link.url;
+  }
+}
 
 export async function getPage(username: string): Promise<PageData | null> {
   try {
@@ -85,10 +112,19 @@ export async function updateLinks(username: string, links: LinkItem[]): Promise<
 }
 
 export function isLinkScheduleActive(link: LinkItem): boolean {
+  if (link.type === "divider") return link.active;
   if (!link.scheduledStart && !link.scheduledEnd) return link.active;
   if (!link.active) return false;
   const now = new Date();
   if (link.scheduledStart && new Date(link.scheduledStart) > now) return false;
   if (link.scheduledEnd && new Date(link.scheduledEnd) < now) return false;
   return true;
+}
+
+export async function joinWaitlist(email: string, useCase?: string): Promise<void> {
+  await addDoc(collection(db, "waitlist"), {
+    email: email.toLowerCase().trim(),
+    useCase: useCase || "",
+    joinedAt: serverTimestamp(),
+  });
 }

@@ -15,6 +15,7 @@ import AnalyticsDashboard from "@/components/AnalyticsDashboard";
 import { AuthCard, ErrBox, PinInput, UsernameInput } from "@/components/AuthComponents";
 import { EmailConfirm } from "@/components/EmailConfirm";
 import { SortableLinkList } from "@/components/SortableLinkList";
+import QRCodeGenerator from "@/components/QRCodeGenerator";
 import OnboardingSuccess from "@/components/OnboardingSuccess";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 
@@ -168,7 +169,12 @@ const LivePreview = memo(function LivePreview({ pageData, username }: { pageData
           <div style={{ width: 64, height: 64, borderRadius: "50%", marginBottom: 10, overflow: "hidden", border: "3px solid " + (theme.cardColor + "80"), flexShrink: 0 }}>
             <img src={resolveAvatar(username, pageData?.avatarUrl)} alt="avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           </div>
-          <p style={{ fontWeight: 700, fontSize: 14, color: theme.textColor, marginBottom: 3, textAlign: "center" }}>{title}</p>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 4, marginBottom: 3 }}>
+            <p style={{ fontWeight: 700, fontSize: 14, color: theme.textColor }}>{title}</p>
+            {(pageData as PageData & { verified?: boolean })?.verified && (
+              <span title="Verified" style={{ color: "#3b82f6", fontSize: 12 }}>✓</span>
+            )}
+          </div>
           {bio && <p style={{ fontSize: 11, color: theme.mutedColor, marginBottom: 14, textAlign: "center", maxWidth: 180, lineHeight: 1.5 }}>{bio}</p>}
           {!bio && <div style={{ marginBottom: 10 }} />}
           <div style={{ display: "flex", flexDirection: "column", gap: 7, width: "100%" }}>
@@ -542,7 +548,15 @@ function DashboardInner() {
                               <svg width="12" height="12" viewBox="0 0 24 24" fill={s.color}><path d={s.icon} /></svg>Detected: {s.name}
                             </div>;
                           })()}
-                          <button onClick={addLink} disabled={!newTitle.trim()} className="btn btn-primary" style={{ width: "100%", padding: "10px", borderRadius: 10, opacity: !newTitle.trim() ? 0.4 : 1 }}>+ Add link</button>
+                          <div style={{ display: "flex", gap: 8 }}>
+                    <button onClick={addLink} disabled={!newTitle.trim()} className="btn btn-primary" style={{ flex: 1, padding: "10px", borderRadius: 10, opacity: !newTitle.trim() ? 0.4 : 1 }}>+ Add link</button>
+                    <button onClick={() => {
+                      const divider: LinkItem = { id: generateId(), type: "divider", title: "", url: "", active: true };
+                      setPageData(prev => { if (!prev) return prev; const u = { ...prev, links: [...prev.links, divider] }; scheduleAutoSave(u); return u; });
+                    }} className="btn btn-secondary" style={{ padding: "10px 14px", borderRadius: 10, fontSize: 13, flexShrink: 0 }} title="Add section divider">
+                      — Divider
+                    </button>
+                  </div>
                         </div>
                       </SectionCard>
 

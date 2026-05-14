@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { PageData, DEFAULT_THEME, isLinkScheduleActive } from "@/lib/firebase";
+import { PageData, DEFAULT_THEME, isLinkScheduleActive, getLinkUrl } from "@/lib/firebase";
 import { detectSocialPlatform, getThemeBg } from "@/lib/themes";
 import { resolveAvatar } from "@/lib/avatar";
 import AnimatedBackground from "@/components/AnimatedBackground";
@@ -75,7 +75,16 @@ export default function PublicPageClient({ page, username }: { page: PageData | 
           {/* Name & bio */}
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.06, ease: "easeOut" }}
             style={{ textAlign: "center", marginBottom: 24 }}>
-            <h1 style={{ fontSize: "clamp(18px, 5vw, 22px)", fontWeight: 700, color: theme.textColor, letterSpacing: "-0.02em", marginBottom: 6 }}>{page.title}</h1>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, marginBottom: 6 }}>
+            <h1 style={{ fontSize: "clamp(18px, 5vw, 22px)", fontWeight: 700, color: theme.textColor, letterSpacing: "-0.02em" }}>{page.title}</h1>
+            {(page as PageData & { verified?: boolean }).verified && (
+              <span title="Verified page" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 20, height: 20, borderRadius: "50%", background: "#3b82f6", flexShrink: 0 }}>
+                <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+                  <path d="M2 5.5l2.5 2.5 4.5-5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+            )}
+          </div>
             {page.bio && <p style={{ fontSize: 14, color: theme.mutedColor, lineHeight: 1.65, maxWidth: 300, margin: "0 auto" }}>{page.bio}</p>}
           </motion.div>
 
@@ -85,8 +94,18 @@ export default function PublicPageClient({ page, username }: { page: PageData | 
               ? <p style={{ textAlign: "center", fontSize: 14, color: theme.mutedColor, padding: "24px 0" }}>No links yet.</p>
               : visibleLinks.map((link, i) => {
                   const social = detectSocialPlatform(link.url);
+                  if (link.type === "divider") {
+                    return (
+                      <div key={link.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "4px 0" }}>
+                        <div style={{ flex: 1, height: 1, background: `${theme.mutedColor}30` }} />
+                        {link.title && <span style={{ fontSize: 11, color: theme.mutedColor, fontWeight: 500, flexShrink: 0 }}>{link.title}</span>}
+                        <div style={{ flex: 1, height: 1, background: `${theme.mutedColor}30` }} />
+                      </div>
+                    );
+                  }
+                  const href = getLinkUrl(link);
                   return (
-                    <motion.a key={link.id} href={link.url} target="_blank" rel="noopener noreferrer"
+                    <motion.a key={link.id} href={href} target="_blank" rel="noopener noreferrer"
                       initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.3, delay: 0.1 + i * 0.05, ease: "easeOut" }}
                       whileHover={{ y: -2 }}
@@ -94,7 +113,11 @@ export default function PublicPageClient({ page, username }: { page: PageData | 
                       style={{ background: theme.cardColor, borderRadius: btnRadius, padding: "14px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", textDecoration: "none", boxShadow: "0 1px 4px rgba(0,0,0,0.07)", border: "1px solid rgba(0,0,0,0.05)", cursor: "pointer", WebkitTapHighlightColor: "transparent" }}
                     >
                       <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
-                        {social ? (
+                        {link.icon ? (
+                          <div style={{ width: 34, height: 34, borderRadius: 9, background: `${theme.accentColor}10`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 18 }}>
+                            {link.icon}
+                          </div>
+                        ) : social ? (
                           <div style={{ width: 34, height: 34, borderRadius: 9, background: social.color + "14", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill={social.color}><path d={social.icon} /></svg>
                           </div>

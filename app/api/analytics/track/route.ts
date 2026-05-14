@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
+import { rateLimit } from "@/lib/rateLimit";
 
 function getIp(req: NextRequest): string {
   return (
@@ -54,6 +55,9 @@ function parseReferrer(ref: string): string {
 }
 
 export async function POST(req: NextRequest) {
+  // Rate limit tracking to 60 events per minute per IP
+  const limit = rateLimit(req, { windowMs: 60_000, max: 60 });
+  if (!limit.ok) return NextResponse.json({ ok: true }); // silent drop
   try {
     const body = await req.json();
     const { username, linkId, linkTitle, linkUrl, type = "click" } = body;
@@ -113,6 +117,17 @@ export async function POST(req: NextRequest) {
     }
 
     await dailyRef.set(dailyUpdate, { merge: true });
+
+    // Trigger milestone check if this is a view
+    if (type === "view" && process.env.INTERNAL_SECRET) {
+      // Get current total asynchronously without blocking response
+      const newTotal = await statsRef.get().then(s => (s.exists ? (s.data()?.totalViews || 0) : 0) + 1).catch(() => 0);
+      fetch(`${process.env.NEXT_PUBLIC_APP_URL || ""}/api/milestones`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-internal-secret": process.env.INTERNAL_SECRET },
+        body: JSON.stringify({ username: username.toLowerCase(), totalViews: newTotal }),
+      }).catch(() => {});
+    }
 
     return NextResponse.json({ ok: true });
   } catch (err) {

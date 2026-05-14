@@ -29,7 +29,8 @@ export async function getPageAdmin(username: string): Promise<PageData | null> {
     delete raw.pinHash;
     delete raw.updatedAt;
     delete raw.createdAt;
-    delete raw.email; // never expose recovery email to public page
+    delete raw.email;
+    delete raw.lastMilestoneSent;
 
     const data = raw as unknown as PageData;
     if (!data.theme) data.theme = DEFAULT_THEME;
