@@ -17,7 +17,7 @@ export default function Footer() {
 
         <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
           <Link href="/docs" style={{ fontSize: 13, color: "#a0a0b0", textDecoration: "none" }}>Docs</Link>
-          <a href="https://github.com/harshilarora250/lynkz" target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: "#a0a0b0", textDecoration: "none" }}>GitHub</a>
+          <a href="https://github.com/theopenlauncher/lynkz" target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: "#a0a0b0", textDecoration: "none" }}>GitHub</a>
           <p style={{ fontSize: 13, color: "#a0a0b0" }}>MIT Licensed</p>
         </div>
 

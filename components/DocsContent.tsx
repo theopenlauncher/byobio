@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 
 const APP_NAME = "Lynkz";
-const GITHUB_URL = "https://github.com/harshilarora250/lynkz";
+const GITHUB_URL = "https://github.com/theopenlauncher/lynkz";
 
 const sections = [
   { id: "overview", label: "Overview" },
