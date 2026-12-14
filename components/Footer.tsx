@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { LogoMark } from "@/components/Logo";
 const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "BYObio";
 
 export default function Footer() {
@@ -7,11 +8,7 @@ export default function Footer() {
     <footer style={{ borderTop: "1px solid var(--border)", background: "#fff", padding: "24px 20px" }}>
       <div style={{ maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 16 }}>
         <Link href="/" style={{ display: "flex", alignItems: "center", gap: 7, textDecoration: "none" }}>
-          <div style={{ width: 22, height: 22, background: "#18181b", borderRadius: 6, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <svg width="10" height="10" viewBox="0 0 14 14" fill="none">
-              <path d="M2 7h10M7 2l5 5-5 5" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </div>
+          <LogoMark size={22} />
           <span style={{ fontWeight: 700, fontSize: 14, color: "#6b6b7b" }}>{APP_NAME}</span>
         </Link>
 

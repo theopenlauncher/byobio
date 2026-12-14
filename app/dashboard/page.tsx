@@ -19,6 +19,7 @@ import QRCodeGenerator from "@/components/QRCodeGenerator";
 import OnboardingSuccess from "@/components/OnboardingSuccess";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 
+import { LogoMark } from "@/components/Logo";
 const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "BYObio";
 function generateId() { return Math.random().toString(36).slice(2, 10); }
 
@@ -480,9 +481,7 @@ function DashboardInner() {
         <div className="dash-topbar">
           {/* Mobile logo */}
           <Link href="/" style={{ display: "flex", alignItems: "center", gap: 7, textDecoration: "none" }}>
-            <div style={{ width: 26, height: 26, background: "#18181b", borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M7 2l5 5-5 5" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </div>
+            <LogoMark size={26} />
             <span style={{ fontWeight: 700, fontSize: 14, color: "var(--text)" }}>{APP_NAME}</span>
           </Link>
 

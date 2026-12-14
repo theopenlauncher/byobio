@@ -4,6 +4,7 @@ import { memo, useCallback, useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { getPage } from "@/lib/firebase";
 
+import { LogoMark } from "@/components/Logo";
 const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "BYObio";
 
 export const AuthCard = memo(function AuthCard({ children }: { children: React.ReactNode }) {
@@ -11,9 +12,7 @@ export const AuthCard = memo(function AuthCard({ children }: { children: React.R
     <div style={{ minHeight: "100vh", background: "#f7f7f8", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: "easeOut" }} style={{ width: "100%", maxWidth: 400 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 32 }}>
-          <div style={{ width: 32, height: 32, background: "#18181b", borderRadius: 9, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <svg width="16" height="16" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M7 2l5 5-5 5" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          </div>
+          <LogoMark size={32} />
           <span style={{ fontWeight: 700, fontSize: 18, color: "#0f0f11" }}>{APP_NAME}</span>
         </div>
         <div style={{ background: "#fff", border: "1.5px solid #e4e4e7", borderRadius: 20, padding: 32, boxShadow: "0 4px 24px rgba(0,0,0,0.06)" }}>

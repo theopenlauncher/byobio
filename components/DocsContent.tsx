@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 
+import { LogoMark } from "@/components/Logo";
 const APP_NAME = "BYObio";
 const GITHUB_URL = "https://github.com/theopenlauncher/lynkz";
 
@@ -124,9 +125,7 @@ export default function DocsContent() {
           {/* Header */}
           <div style={{ marginBottom: 36, paddingBottom: 28, borderBottom: "1px solid var(--border)" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-              <div style={{ width: 26, height: 26, background: "#18181b", borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M7 2l5 5-5 5" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              </div>
+              <LogoMark size={26} />
               <span style={{ fontSize: 12, fontWeight: 600, color: "#6b6b7b" }}>{APP_NAME} Docs</span>
             </div>
             <h1 style={{ fontSize: 30, fontWeight: 700, color: "#0f0f11", letterSpacing: "-0.03em", marginBottom: 8 }}>Documentation</h1>

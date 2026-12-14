@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { memo } from "react";
 
+import { LogoMark } from "@/components/Logo";
 const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "BYObio";
 
 type NavSection = "links" | "analytics" | "design" | "profile";
@@ -31,11 +32,7 @@ export const DashboardSidebar = memo(function DashboardSidebar({ activeSection, 
       {/* Logo */}
       <div style={{ padding: "20px 18px 16px", borderBottom: "1px solid var(--border)" }}>
         <Link href="/" style={{ display: "flex", alignItems: "center", gap: 9, textDecoration: "none" }}>
-          <div style={{ width: 32, height: 32, background: "#18181b", borderRadius: 9, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            <svg width="15" height="15" viewBox="0 0 14 14" fill="none">
-              <path d="M2 7h10M7 2l5 5-5 5" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </div>
+          <LogoMark size={32} />
           <span style={{ fontWeight: 700, fontSize: 16, color: "var(--text)" }}>{APP_NAME}</span>
         </Link>
       </div>

@@ -8,6 +8,7 @@ import { detectSocialPlatform, getThemeBg } from "@/lib/themes";
 import { resolveAvatar } from "@/lib/avatar";
 import AnimatedBackground from "@/components/AnimatedBackground";
 
+import { LogoMark } from "@/components/Logo";
 const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "BYObio";
 
 async function track(username: string, type: "view" | "click", extra?: object) {
@@ -25,14 +26,6 @@ export default function PublicPageClient({ page, username }: { page: PageData | 
   useEffect(() => {
     if (!tracked.current) { tracked.current = true; track(username, "view"); }
   }, [username]);
-
-  useEffect(() => {
-    if (page?.faviconUrl) {
-      let link = document.querySelector("link[rel~='icon']") as HTMLLinkElement | null;
-      if (!link) { link = document.createElement("link"); link.rel = "icon"; document.head.appendChild(link); }
-      link.href = page.faviconUrl;
-    }
-  }, [page?.faviconUrl]);
 
   if (!page) {
     return (
@@ -156,9 +149,7 @@ export default function PublicPageClient({ page, username }: { page: PageData | 
       {!page.hideBranding && (
         <footer style={{ padding: "16px 20px", display: "flex", justifyContent: "center", position: "relative", zIndex: 1 }}>
           <Link href="/" style={{ display: "flex", alignItems: "center", gap: 5, textDecoration: "none", opacity: 0.45 }}>
-            <div style={{ width: 14, height: 14, background: theme.textColor, borderRadius: 3, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <svg width="7" height="7" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M7 2l5 5-5 5" stroke={theme.cardColor} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </div>
+            <LogoMark size={14} bg={theme.textColor} fg={theme.cardColor} accent={theme.cardColor} />
             <span style={{ fontSize: 11, fontWeight: 500, color: theme.textColor }}>Made with {APP_NAME}</span>
           </Link>
         </footer>

@@ -14,6 +14,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: `@${username} — ${appName}`, description: "This page doesn't exist yet." };
   }
   return {
+    // A user's custom favicon replaces the BYObio default on their page only.
+    ...(page.faviconUrl ? { icons: { icon: page.faviconUrl, shortcut: page.faviconUrl, apple: page.faviconUrl } } : {}),
     title: `${page.title} — ${appName}`,
     description: page.bio || `Check out ${page.title}'s links on ${appName}`,
     openGraph: {

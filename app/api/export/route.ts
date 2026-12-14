@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminDb } from "@/lib/firebase-admin";
+import { readFileSync } from "fs";
+import { join } from "path";
 
 export async function GET(req: NextRequest) {
   try {
@@ -31,12 +33,17 @@ export async function GET(req: NextRequest) {
     }
 
     if (format === "html") {
+      // Standalone file: inline the BYObio icon so it works offline, unless the user set their own.
+      const favicon = typeof data.faviconUrl === "string" && /^https?:\/\//.test(data.faviconUrl)
+        ? data.faviconUrl.replace(/"/g, "&quot;")
+        : `data:image/svg+xml;base64,${Buffer.from(readFileSync(join(process.cwd(), "public", "icon.svg"))).toString("base64")}`;
       const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${data.title || username}'s Links</title>
+  <link rel="icon" href="${favicon}">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #f7f7f8; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 60px 20px; }
