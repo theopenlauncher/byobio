@@ -9,7 +9,7 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { username } = await params;
   const page = await getPageAdmin(username);
-  const appName = process.env.NEXT_PUBLIC_APP_NAME || "Lynkz";
+  const appName = process.env.NEXT_PUBLIC_APP_NAME || "BYObio";
   if (!page) {
     return { title: `@${username} — ${appName}`, description: "This page doesn't exist yet." };
   }

@@ -12,7 +12,7 @@ export default function OnboardingSuccess({ username, onContinue }: Props) {
   const [copied, setCopied] = useState(false);
   const pageUrl = typeof window !== "undefined"
     ? `${window.location.origin}/${username}`
-    : `https://lynkz.app/${username}`;
+    : `https://byobio.app/${username}`;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(pageUrl);
@@ -71,7 +71,7 @@ export default function OnboardingSuccess({ username, onContinue }: Props) {
             Share on X
           </a>
           <button
-            onClick={() => { if (navigator.share) navigator.share({ title: `@${username} on Lynkz`, url: pageUrl }); else handleCopy(); }}
+            onClick={() => { if (navigator.share) navigator.share({ title: `@${username} on BYObio`, url: pageUrl }); else handleCopy(); }}
             style={{ flex: 1, background: "#f4f4f5", border: "1.5px solid var(--border)", borderRadius: 10, padding: "10px", fontSize: 13, fontWeight: 500, color: "#0f0f11", cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="11" cy="2.5" r="1.5" stroke="currentColor" strokeWidth="1.2" /><circle cx="11" cy="11.5" r="1.5" stroke="currentColor" strokeWidth="1.2" /><circle cx="3" cy="7" r="1.5" stroke="currentColor" strokeWidth="1.2" /><path d="M4.4 6.2L9.6 3.7M4.4 7.8l5.2 2.5" stroke="currentColor" strokeWidth="1.2" /></svg>
             More options

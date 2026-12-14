@@ -62,7 +62,7 @@ export default function PreviewMockup() {
                   ))}
                 </div>
 
-                <p style={{ fontSize: 11, color: "#a0a0b0", marginTop: 20 }}>Made with Lynkz</p>
+                <p style={{ fontSize: 11, color: "#a0a0b0", marginTop: 20 }}>Made with BYObio</p>
               </div>
             </div>
           </div>

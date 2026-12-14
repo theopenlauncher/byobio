@@ -73,7 +73,7 @@ export const RESERVED_USERNAMES = new Set([
   "login", "signup", "register", "account", "settings", "billing",
   "terms", "privacy", "about", "contact", "home", "index", "null",
   "undefined", "root", "superadmin", "moderator", "staff", "team",
-  "lynkz", "official", "verified", "featured",
+  "lynkz", "byobio", "official", "verified", "featured",
 ]);
 
 export function getLinkUrl(link: LinkItem): string {

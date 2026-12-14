@@ -4,7 +4,7 @@ import { memo, useCallback, useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { getPage } from "@/lib/firebase";
 
-const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Lynkz";
+const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "BYObio";
 
 export const AuthCard = memo(function AuthCard({ children }: { children: React.ReactNode }) {
   return (
@@ -88,7 +88,7 @@ export const UsernameInput = memo(function UsernameInput({ value, onChange, onSu
   return (
     <div>
       <div style={{ position: "relative" }}>
-        <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 14, color: "#a0a0b0", pointerEvents: "none", userSelect: "none" }}>lynkz.app/</span>
+        <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 14, color: "#a0a0b0", pointerEvents: "none", userSelect: "none" }}>byobio.app/</span>
         <input type="text" value={value} onChange={handleChange} onKeyDown={handleKey}
           placeholder="yourname" autoFocus autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
           className="input-field" style={{ paddingLeft: 92, fontSize: 15 }} />

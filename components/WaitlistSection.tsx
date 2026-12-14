@@ -96,7 +96,7 @@ export default function WaitlistSection() {
               type="text"
               value={useCase}
               onChange={(e) => setUseCase(e.target.value)}
-              placeholder="What will you use Lynkz for? (optional)"
+              placeholder="What will you use BYObio for? (optional)"
               className="input-field"
               style={{ fontSize: 14, color: "var(--text-muted)" }}
             />

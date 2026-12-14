@@ -5,7 +5,7 @@ import { motion, useInView, useScroll, useTransform } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Lynkz";
+const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "BYObio";
 
 // ── Animation helpers ─────────────────────────────────────────────────────────
 function FadeUp({ children, delay = 0, className = "", style }: { children: React.ReactNode; delay?: number; className?: string; style?: React.CSSProperties }) {
@@ -231,7 +231,7 @@ export default function LandingContent() {
               >
                 <div className="hero-claim-row" style={{ display: "flex", gap: 8, marginBottom: 12, maxWidth: 460 }}>
                   <div style={{ flex: 1, position: "relative" }}>
-                    <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 14, color: "#a0a0b0", pointerEvents: "none", userSelect: "none" }}>lynkz.app/</span>
+                    <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 14, color: "#a0a0b0", pointerEvents: "none", userSelect: "none" }}>byobio.app/</span>
                     <input type="text" value={username}
                       onChange={(e) => setUsername(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ""))}
                       onKeyDown={(e) => e.key === "Enter" && handleClaim()}
@@ -305,7 +305,7 @@ export default function LandingContent() {
 
           <div className="steps-grid">
             {[
-              { num: "01", icon: "⌨️", title: "Pick a username", desc: "Choose something memorable — your page lives at lynkz.app/yourname instantly." },
+              { num: "01", icon: "⌨️", title: "Pick a username", desc: "Choose something memorable — your page lives at byobio.app/yourname instantly." },
               { num: "02", icon: "🔒", title: "Set your PIN", desc: "A 4–6 digit PIN protects your page. No password managers or emails needed." },
               { num: "03", icon: "🔗", title: "Add your links", desc: "Paste any URL. Social platforms are detected and branded automatically." },
               { num: "04", icon: "🚀", title: "Share everywhere", desc: "Put your link in your Instagram bio, Twitter, YouTube, TikTok — anywhere." },

@@ -105,8 +105,8 @@ export default async function WidgetPage({ params }: Props) {
           </div>
           {!page.hideBranding && (
             <p className="footer">
-              <a href={`${process.env.NEXT_PUBLIC_APP_URL || "https://lynkz.app"}/${username}`} target="_blank" rel="noopener noreferrer">
-                Made with Lynkz
+              <a href={`${process.env.NEXT_PUBLIC_APP_URL || "https://byobio.app"}/${username}`} target="_blank" rel="noopener noreferrer">
+                Made with BYObio
               </a>
             </p>
           )}

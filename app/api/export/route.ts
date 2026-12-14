@@ -54,7 +54,7 @@ export async function GET(req: NextRequest) {
     ${data.bio ? `<p>${data.bio}</p>` : ""}
     ${links.map((l: { url: string; title: string }) => `<a href="${l.url}" target="_blank" rel="noopener noreferrer">${l.title} →</a>`).join("\n    ")}
   </div>
-  <footer>Exported from Lynkz · ${new Date().toLocaleDateString()}</footer>
+  <footer>Exported from BYObio · ${new Date().toLocaleDateString()}</footer>
 </body>
 </html>`;
       return new NextResponse(html, {

@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Lynkz";
+const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "BYObio";
 
 export default function Footer() {
   return (

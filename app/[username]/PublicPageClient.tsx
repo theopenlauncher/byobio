@@ -8,7 +8,7 @@ import { detectSocialPlatform, getThemeBg } from "@/lib/themes";
 import { resolveAvatar } from "@/lib/avatar";
 import AnimatedBackground from "@/components/AnimatedBackground";
 
-const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Lynkz";
+const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "BYObio";
 
 async function track(username: string, type: "view" | "click", extra?: object) {
   try {

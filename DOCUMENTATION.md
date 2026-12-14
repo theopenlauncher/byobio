@@ -1,4 +1,4 @@
-# Lynkz Documentation
+# BYObio Documentation
 
 > One beautiful page for all your links. No account required.
 
@@ -18,7 +18,7 @@
 
 ## Overview
 
-Lynkz is an open-source link-in-bio platform. Users create a public page at `lynkz.app/username` secured with a PIN — no account or email required.
+BYObio (Bring Your Own Bio) is an open-source link-in-bio platform. Users create a public page at `byobio.app/username` secured with a PIN — no account or email required.
 
 **Tech stack:** Next.js 16 (App Router), Tailwind CSS, Framer Motion, Firebase Firestore, Resend
 
@@ -27,7 +27,7 @@ Lynkz is an open-source link-in-bio platform. Users create a public page at `lyn
 ## Quick Start
 
 ```bash
-git clone https://github.com/harshilarora250/lynkz
+git clone https://github.com/theopenlauncher/lynkz
 cd lynkz
 npm install
 cp .env.example .env.local
@@ -88,9 +88,9 @@ Add all environment variables in Vercel → Settings → Environment Variables, 
 | `NEXT_PUBLIC_FIREBASE_APP_ID` | ✅ | Firebase web config |
 | `FIREBASE_SERVICE_ACCOUNT_KEY` | ✅ | Full JSON from service account key |
 | `RESEND_API_KEY` | Optional | For magic link emails |
-| `RESEND_FROM_DOMAIN` | Optional | Custom sender domain (e.g. `lynkz.app`) |
+| `RESEND_FROM_DOMAIN` | Optional | Custom sender domain (e.g. `byobio.app`) |
 | `NEXT_PUBLIC_APP_URL` | Recommended | Your production URL |
-| `NEXT_PUBLIC_APP_NAME` | Optional | Defaults to `Lynkz` |
+| `NEXT_PUBLIC_APP_NAME` | Optional | Defaults to `BYObio` |
 
 ---
 
@@ -107,7 +107,7 @@ Add all environment variables in Vercel → Settings → Environment Variables, 
 - **Drag to reorder** — rearrange links with drag and drop
 - **Export** — JSON, CSV, or standalone HTML
 - **Custom favicon** — per-page favicon via URL
-- **Hide branding** — remove "Made with Lynkz" footer
+- **Hide branding** — remove "Made with BYObio" footer
 - **DiceBear avatars** — auto-generated, or paste a custom image URL
 
 ---
@@ -145,4 +145,4 @@ Yes. Replace Firebase with any Firestore-compatible DB, Resend with any email pr
 
 ---
 
-Built with ♥ using Next.js + Firebase · [GitHub](https://github.com/harshilarora250/lynkz)
+Built with ♥ using Next.js + Firebase · [GitHub](https://github.com/theopenlauncher/lynkz)

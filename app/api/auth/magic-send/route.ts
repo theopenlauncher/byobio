@@ -3,8 +3,8 @@ import { getAdminDb } from "@/lib/firebase-admin";
 import { Resend } from "resend";
 import crypto from "crypto";
 
-const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Lynkz";
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://lynkz.app";
+const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "BYObio";
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://byobio.app";
 const TOKEN_TTL_MS = 15 * 60 * 1000;
 
 export async function POST(req: NextRequest) {

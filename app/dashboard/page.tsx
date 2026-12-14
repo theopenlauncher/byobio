@@ -19,7 +19,7 @@ import QRCodeGenerator from "@/components/QRCodeGenerator";
 import OnboardingSuccess from "@/components/OnboardingSuccess";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 
-const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Lynkz";
+const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "BYObio";
 function generateId() { return Math.random().toString(36).slice(2, 10); }
 
 function normalizeUrl(url: string): { url: string; warning: string | null } {
@@ -156,7 +156,7 @@ const LivePreview = memo(function LivePreview({ pageData, username }: { pageData
         <div style={{ padding: "10px 14px", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", gap: 8, background: "white" }}>
           <div style={{ display: "flex", gap: 5 }}>{["#ff5f57","#febc2e","#28c840"].map(c => <div key={c} style={{ width: 9, height: 9, borderRadius: "50%", background: c }} />)}</div>
           <div style={{ flex: 1, background: "var(--bg-secondary)", border: "1px solid var(--border)", borderRadius: 5, padding: "3px 10px", fontSize: 11, color: "var(--text-subtle)", textAlign: "center", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            lynkz.app/{username || "yourname"}
+            byobio.app/{username || "yourname"}
           </div>
         </div>
         {/* Page */}
@@ -610,7 +610,7 @@ function DashboardInner() {
                           <Label>Your page URL</Label>
                           <div style={{ display: "flex", gap: 8 }}>
                             <div style={{ flex: 1, background: "var(--bg-secondary)", border: "1.5px solid var(--border)", borderRadius: 12, padding: "10px 14px", fontSize: 14, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                              lynkz.app/<strong style={{ color: "var(--text)" }}>{activeUsername}</strong>
+                              byobio.app/<strong style={{ color: "var(--text)" }}>{activeUsername}</strong>
                             </div>
                             <button className="btn btn-secondary" onClick={() => navigator.clipboard.writeText(`${window.location.origin}/${activeUsername}`)} style={{ flexShrink: 0 }}>Copy</button>
                           </div>

@@ -1,4 +1,4 @@
-# Contributing to Lynkz
+# Contributing to BYObio
 
 Thanks for your interest! Here's how to contribute:
 

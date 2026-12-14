@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 
-const APP_NAME = "Lynkz";
+const APP_NAME = "BYObio";
 const GITHUB_URL = "https://github.com/theopenlauncher/lynkz";
 
 const sections = [
@@ -134,7 +134,7 @@ export default function DocsContent() {
           </div>
 
           <H2 id="overview">Overview</H2>
-          <P>{APP_NAME} is an open-source link-in-bio platform. Users create a public page at <IC>lynkz.app/username</IC> secured with a PIN — no account or email required.</P>
+          <P>{APP_NAME} (Bring Your Own Bio) is an open-source link-in-bio platform. Users create a public page at <IC>byobio.app/username</IC> secured with a PIN — no account or email required.</P>
           <P>Built with Next.js 16, Firebase Firestore, Resend, Framer Motion, and @dnd-kit. Deploy to Vercel in minutes.</P>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10, margin: "20px 0" }}>
             {[["Next.js 16", "App Router + API Routes"], ["Firebase", "Firestore only, no auth"], ["Resend", "Magic link emails"], ["Vercel", "Hosting + serverless"]].map(([name, desc]) => (
@@ -222,7 +222,7 @@ service cloud.firestore {
                   ["RESEND_API_KEY", "Optional", "For magic link emails"],
                   ["RESEND_FROM_DOMAIN", "Optional", "Custom sender domain"],
                   ["NEXT_PUBLIC_APP_URL", "Recommended", "Your production URL"],
-                  ["NEXT_PUBLIC_APP_NAME", "Optional", "Defaults to Lynkz"],
+                  ["NEXT_PUBLIC_APP_NAME", "Optional", "Defaults to BYObio"],
                 ].map(([key, req, desc]) => (
                   <tr key={String(key)} style={{ borderBottom: "1px solid var(--border)", background: "white" }}>
                     <td style={{ padding: "9px 14px" }}><code style={{ fontSize: 12, fontFamily: "ui-monospace, monospace", color: "#0f0f11" }}>{String(key)}</code></td>
@@ -244,7 +244,7 @@ service cloud.firestore {
             ["Drag to reorder", "dnd-kit based, works on mouse and touch. New order saves automatically."],
             ["Export", "JSON (structured data), CSV (spreadsheet), HTML (standalone self-hostable page)."],
             ["Custom favicon", "Per-page favicon via direct URL. Applied client-side via document.head injection."],
-            ["Hide branding", "Toggle to remove the Made with Lynkz footer on your public page."],
+            ["Hide branding", "Toggle to remove the Made with BYObio footer on your public page."],
             ["Social icon detection", "YouTube, Instagram, Twitter/X, TikTok, GitHub, LinkedIn, Spotify, Discord, Twitch, Patreon."],
           ].map(([title, desc]) => (
             <div key={String(title)} style={{ marginBottom: 16, padding: "14px 16px", background: "var(--bg-secondary)", borderRadius: 12, border: "1px solid var(--border)" }}>

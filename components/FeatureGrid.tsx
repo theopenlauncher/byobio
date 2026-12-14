@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 
 const features = [
   { icon: "⚡", title: "Instant setup", desc: "No account, no email, no password. Just pick a username and go." },
-  { icon: "🔗", title: "Your own URL", desc: "Get a clean shareable link — lynkz.app/yourname — put it in your bio everywhere." },
+  { icon: "🔗", title: "Your own URL", desc: "Get a clean shareable link — byobio.app/yourname — put it in your bio everywhere." },
   { icon: "✏️", title: "Live editing", desc: "Changes save instantly. Return any time with your username to update." },
   { icon: "🎨", title: "Beautiful themes", desc: "8 handcrafted themes with gradient backgrounds and color options." },
   { icon: "👁️", title: "Toggle links", desc: "Show or hide links without deleting them. Perfect for seasonal content." },
@@ -18,7 +18,7 @@ export default function FeatureGrid() {
           initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}
           style={{ textAlign: "center", marginBottom: 56 }}
         >
-          <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#a0a0b0", marginBottom: 12 }}>Why Lynkz</p>
+          <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#a0a0b0", marginBottom: 12 }}>Why BYObio</p>
           <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 700, letterSpacing: "-0.03em", color: "#0f0f11" }}>
             Everything you need,<br />
             <span style={{ color: "#a0a0b0" }}>nothing you don't</span>

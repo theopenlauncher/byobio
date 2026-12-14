@@ -3,8 +3,8 @@ import { getAdminDb } from "@/lib/firebase-admin";
 import { Resend } from "resend";
 
 const MILESTONES = [100, 500, 1000, 5000, 10000, 50000];
-const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Lynkz";
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://lynkz.app";
+const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "BYObio";
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://byobio.app";
 
 export async function POST(req: NextRequest) {
   // This route is called by the analytics track endpoint internally

@@ -4,12 +4,12 @@ import { useRef } from "react";
 import { motion, useInView } from "framer-motion";
 import Link from "next/link";
 
-// Hardcoded featured pages — update these with real Lynkz pages as you get users
+// Hardcoded featured pages — update these with real BYObio pages as you get users
 const FEATURED = [
   {
     username: "demo",
     title: "Demo Page",
-    bio: "This is what your Lynkz page looks like",
+    bio: "This is what your BYObio page looks like",
     theme: { bgColor: "#f7f7f8", cardColor: "#ffffff", textColor: "#0f0f11", mutedColor: "#6b6b7b", accentColor: "#18181b" },
     links: ["YouTube Channel", "Twitter / X", "Portfolio", "Newsletter"],
     emoji: "✨",
@@ -80,7 +80,7 @@ function MiniPage({ page }: { page: typeof FEATURED[0] }) {
         <div style={{ background: "white", padding: "12px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", borderTop: "1px solid rgba(0,0,0,0.06)" }}>
           <div>
             <p style={{ fontSize: 12, fontWeight: 600, color: "#0f0f11", marginBottom: 1 }}>@{page.username}</p>
-            <p style={{ fontSize: 11, color: "#a0a0b0" }}>lynkz.app/{page.username}</p>
+            <p style={{ fontSize: 11, color: "#a0a0b0" }}>byobio.app/{page.username}</p>
           </div>
           <div style={{ fontSize: 10, fontWeight: 600, color: "#a0a0b0", background: "#f4f4f5", padding: "3px 8px", borderRadius: 999 }}>
             View →
@@ -110,7 +110,7 @@ export default function FeaturedSection() {
             See what&apos;s possible
           </h2>
           <p style={{ fontSize: 16, color: "#6b6b7b", lineHeight: 1.6 }}>
-            Real Lynkz pages from creators, designers, and developers.
+            Real BYObio pages from creators, designers, and developers.
           </p>
         </motion.div>
 
